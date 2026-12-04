@@ -1,0 +1,43 @@
+name: Bootstrap a Flux environment
+on:
+  workflow_call:
+    inputs:
+      server:
+        type: string
+        required: true
+    secrets:
+      DEPLOYMENT_SECRET:
+        required: true
+permissions:
+  contents: read
+jobs:
+  bootstrap:
+    if: github.ref == 'refs/heads/main' && (inputs.server == 'ubuntu-4gb-nbg1-1' || inputs.server == 'ubuntu-16gb-hel1-2')
+    environment: ${{ inputs.server == 'ubuntu-4gb-nbg1-1' && 'test' || 'production' }}
+    runs-on: [self-hosted, linux, kortexa-gitops-runner]
+    concurrency:
+      group: flux-bootstrap-${{ inputs.server }}
+      cancel-in-progress: false
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: azure/login@v3
+        with:
+          creds: ${{ secrets.DEPLOYMENT_SECRET }}
+      - name: Validate target and bootstrap Flux
+        shell: bash
+        env:
+          TARGET: ${{ inputs.server }}
+          SERVER_NAME: ${{ vars.SERVER_NAME }}
+          SERVER_IPV4: ${{ vars.SERVER_IPV4 }}
+          SSH_USER: ${{ vars.SSH_USER || 'root' }}
+          SSH_PORT: ${{ vars.SSH_PORT || '22' }}
+          AZURE_KEY_VAULT_NAME: ${{ vars.AZURE_KEY_VAULT_NAME }}
+          APP_ID_SECRET: ${{ vars.FLUX_APP_ID_SECRET || 'flux-github-app-id' }}
+          INSTALLATION_ID_SECRET: ${{ vars.FLUX_INSTALLATION_ID_SECRET || 'flux-github-installation-id' }}
+          PRIVATE_KEY_SECRET: ${{ vars.FLUX_PRIVATE_KEY_SECRET || 'flux-github-private-key' }}
+        run: |
+          # Validate inputs and credentials before installing the selected environment.
+          bash scripts/bootstrap-flux.sh
