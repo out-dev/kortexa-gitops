@@ -1,0 +1,22 @@
+name: Set up Flux
+on:
+  workflow_dispatch:
+    inputs:
+      server:
+        description: Target k3s server
+        type: choice
+        required: true
+        default: ubuntu-4gb-nbg1-1
+        options:
+          - ubuntu-4gb-nbg1-1
+          - ubuntu-16gb-hel1-2
+permissions:
+  contents: read
+jobs:
+  bootstrap:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/flux-bootstrap.yml
+    with:
+      server: ${{ inputs.server }}
+    secrets:
+      DEPLOYMENT_SECRET: ${{ secrets.DEPLOYMENT_SECRET }}
