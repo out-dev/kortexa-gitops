@@ -1,0 +1,6 @@
+services:
+  workspace:
+    image: kortexa-gitops-devcontainer
+    build: .
+    volumes:
+      - ..:/workspaces/kortexa-gitops

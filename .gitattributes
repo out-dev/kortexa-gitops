@@ -1,0 +1,11 @@
+* text=auto
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.tpl text eol=lf
+Makefile text eol=lf
+
+
+*.j2 text eol=lf
+
+terraform/node/configure text eol=lf

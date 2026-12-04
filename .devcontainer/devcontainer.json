@@ -1,0 +1,29 @@
+{
+  "name": "kortexa-gitops-devcontainer",
+  "dockerComposeFile": "compose.yaml",
+  "features": {
+    "ghcr.io/devcontainers/features/terraform:1": {},
+    "ghcr.io/devcontainers/features/azure-cli:1": {},
+    "ghcr.io/jsburckhardt/devcontainer-features/uv:1": {},
+    "ghcr.io/jsburckhardt/devcontainer-features/ruff:1": {}
+
+  },
+  "service": "workspace",
+  "workspaceFolder": "/workspaces/kortexa-gitops",
+  "overrideCommand": true,
+  "remoteUser": "kortexa",
+  "mounts": [
+    "source=kortexa-dev-kube,target=/home/kortexa/.kube,type=volume"
+  ],
+  "postCreateCommand": "uv sync --project setup-cli --locked",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "openai.chatgpt"
+      ],
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "bash"
+      }
+    }
+  }
+}
