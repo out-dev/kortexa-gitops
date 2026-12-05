@@ -2,6 +2,9 @@ FROM ubuntu:26.04
 
 ARG DEBIAN_FRONTEND=noninteractive
 ARG RUNNER_VERSION=2.338.2
+ARG HELM_VERSION=4.3.2
+ARG KUBECTL_VERSION=1.36.7
+ARG FLUX_VERSION=2.10.1
 
 # Install the runner tools and configure the Azure CLI package repository.
 RUN apt-get update \
@@ -35,9 +38,13 @@ RUN mkdir --parents /opt/actions-runner \
 
 COPY entrypoint.sh /entrypoint.sh
 
+# Install pinned, checksum-verified Kubernetes tools for the x64 runner.
+COPY install-tools.sh /tmp/install-tools.sh
+RUN bash /tmp/install-tools.sh && rm /tmp/install-tools.sh
 RUN chmod +x /entrypoint.sh
 
 ENV RUNNER_ALLOW_RUNASROOT=1 \
+    KUBECONFIG=/root/.kube/config \
     RUNNER_URL=https://github.com/out-dev/kortexa-gitops \
     RUNNER_NAME=kortexa-gitops-runner \
     RUNNER_LABELS=kortexa-gitops-runner \

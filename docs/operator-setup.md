@@ -2,29 +2,36 @@
 
 ## Provision access
 
-1. Install the existing GitHub App on `out-dev/kortexa-gitops` with repository Contents read permission. Record its numeric App ID and the installation ID for `out-dev`. Use the App's original unencrypted RSA PEM with real line breaks.
-2. In each environment's existing Azure Key Vault, provide the App ID, installation ID and private key under the names below. Grant the Azure login identity permission to read these secrets. Configure `DEPLOYMENT_SECRET` as a GitOps repository Actions secret containing the Azure login service principal JSON (clientId, clientSecret, subscriptionId and tenantId). Environment-scoped credentials with the same name can override the repository credential.
-3. Create GitHub environments `test` and `production` in the GitOps repository. Restrict deployments to `main`. Configure their variables as follows.
+1. Install the existing Flux GitHub App on `out-dev/kortexa-gitops` with read-only Contents access. Save its Client ID and full multiline PEM as Actions source secrets `FLUX_APP_CLIENT_ID` and `FLUX_APP_PRIVATE_KEY` in `out-dev/kortexa-config`. [GitHub App authentication](https://fluxcd.io/flux/installation/bootstrap/github/)
+2. Give the environment-management App in `kortexa-config` access to the target repository. Review `repositories/kortexa-gitops.yaml` against the existing target settings before deploying. The config workflow applies all configured targets and removes undeclared variables and secrets in each managed environment.
+3. Merge the config change, run **Repository environments** on its default branch, and verify both target environments contain `SERVER_NAME`, `SERVER_IPV4`, `SSH_USER`, `SSH_PORT` and the secrets `AZURE_CRED`, `FLUX_APP_CLIENT_ID`, `FLUX_APP_PRIVATE_KEY`. Restrict both environments to deployments from `main`.
+4. Build the updated repository runner image and mount its dedicated SSH identity, verified host entries and read-only kubeconfig. Provide one reachable context per cluster and check the Helm, Flux and kubectl clients in the container. The selected host must allow noninteractive `sudo -n k3s kubectl`. [Runner setup](../local-runner/README.md)
 
-| Environment variable | Value |
-|---|---|
-| `SERVER_NAME` | `ubuntu-4gb-nbg1-1` for test, `ubuntu-16gb-hel1-2` for production |
-| `SERVER_IPV4` | Verified SSH IPv4 address for that node |
-| `SSH_USER`, `SSH_PORT` | Optional, default to `root` and `22` |
-| `AZURE_KEY_VAULT_NAME` | Selected environment's vault |
-| `FLUX_APP_ID_SECRET` | Optional vault secret name, default `flux-github-app-id` |
-| `FLUX_INSTALLATION_ID_SECRET` | Optional vault secret name, default `flux-github-installation-id` |
-| `FLUX_PRIVATE_KEY_SECRET` | Optional vault secret name, default `flux-github-private-key` |
+## Migrate existing installations before switching the roots
 
-4. Provision the GitOps runner's dedicated SSH volume with the enrolled identity and independently verified host keys for both IPs. For a non-default port, use the OpenSSH `[address]:port` host entry. Confirm that the runner is online, that the login can run `sudo -n k3s kubectl`, and that each node can pull Flux images and reach GitHub over HTTPS. [Runner setup](../local-runner/README.md)
+1. As a **separate first change on main**, set `spec.prune: false` on each existing root Flux Kustomization in its `sync.yaml`. Keep the old manifests referenced. Verify the live root on each previously bootstrapped server has applied this commit and reports `spec.prune: false`. Use the verified server's `sudo -n k3s kubectl -n flux-system get kustomization flux-system -o yaml`. A fresh cluster has no previous inventory.
+2. For the adoption commit, include the new roots with this temporary entry under `spec` of the shared FluxInstance. It keeps pruning disabled as the operator takes ownership of the generated root.
+
+```yaml
+kustomize:
+  patches:
+    - target:
+        kind: Kustomization
+        name: flux-system
+      patch: |-
+        - op: add
+          path: /spec/prune
+          value: false
+```
+
+3. Dispatch the new bootstrap on each existing server. Verify the instance and both controllers are Ready, the namespace and CRDs retain their UIDs, and the root's `status.inventory.entries` contains the instance and intended workloads. Confirm the former namespace, controller and CRD entries have left the root inventory. Then remove the temporary patch on main and verify both roots reconcile with pruning enabled.
 
 ## Roll out and verify
 
-1. Merge the manifests and workflows to `main`. Flux v2.10.1 uses source-controller and kustomize-controller. The bootstrap checks the API server against the Flux 2.10 Kubernetes support matrix before installing anything. [Flux release compatibility](https://github.com/fluxcd/flux2/releases/tag/v2.10.0)
-2. In Actions, open **Set up Flux**, select branch `main`, and dispatch to `ubuntu-4gb-nbg1-1`. The final log line must show the selected server and `main@sha1:<workflow commit>`. This checks the controller rollouts, a fresh authenticated fetch, and successful application of the same revision.
-3. Dispatch again to test and verify the same result. Repeat the two runs for `ubuntu-16gb-hel1-2`. If main advances during bootstrap, dispatch a fresh run against its current commit.
-4. For diagnosis on the selected server, inspect the Ready conditions with `sudo -n k3s kubectl -n flux-system describe gitrepository flux-system` and `sudo -n k3s kubectl -n flux-system describe kustomization flux-system`. Check the App installation and vault values for authentication failures. A successful source fetch with a failing root points to rendering or application of the selected path.
-5. For key rotation, load the replacement key in each vault, rerun setup and verify both servers before revoking the old key. For controller upgrades, regenerate `flux/install.yaml` with the selected release's Flux CLI using `flux install --export --components=source-controller,kustomize-controller`, update the version check, and render both roots before merging. Both roots consume this shared controller manifest.
+1. On **Set up Flux**, select `main` and dispatch to `ubuntu-4gb-nbg1-1` (test). The workflow checks SSH identity and matches the cluster UID to one runner context. Helm installs Flux Operator, and the instance installs Flux 2.10.1 and syncs the selected cluster root.
+2. Verify the final log records the selected server and the workflow commit on main (normally `refs/heads/main@sha1:<workflow commit>`). Repeat on test, then dispatch twice to `ubuntu-16gb-hel1-2` (production). If main advances, dispatch from the new commit.
+3. For diagnosis inspect the selected cluster's FluxInstance, GitRepository and Kustomization Ready conditions. A failed fetch calls for checking App installation access and the PEM. A failed apply calls for inspecting the selected cluster root.
+4. To rotate the PEM, update the source secret in `kortexa-config`, redeploy its environments, then bootstrap and verify both servers before revoking the old key. For upgrades, change the Helm chart pin in the bootstrap script and the Flux distribution pin in the shared instance as appropriate, check Kubernetes compatibility, and verify test before production.
 
 ## Application handoff
 

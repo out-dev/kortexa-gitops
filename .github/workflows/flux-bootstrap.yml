@@ -5,9 +5,6 @@ on:
       server:
         type: string
         required: true
-    secrets:
-      DEPLOYMENT_SECRET:
-        required: true
 permissions:
   contents: read
 jobs:
@@ -25,7 +22,7 @@ jobs:
           persist-credentials: false
       - uses: azure/login@v3
         with:
-          creds: ${{ secrets.DEPLOYMENT_SECRET }}
+          creds: ${{ secrets.AZURE_CRED }}
       - name: Validate target and bootstrap Flux
         shell: bash
         env:
@@ -34,10 +31,8 @@ jobs:
           SERVER_IPV4: ${{ vars.SERVER_IPV4 }}
           SSH_USER: ${{ vars.SSH_USER || 'root' }}
           SSH_PORT: ${{ vars.SSH_PORT || '22' }}
-          AZURE_KEY_VAULT_NAME: ${{ vars.AZURE_KEY_VAULT_NAME }}
-          APP_ID_SECRET: ${{ vars.FLUX_APP_ID_SECRET || 'flux-github-app-id' }}
-          INSTALLATION_ID_SECRET: ${{ vars.FLUX_INSTALLATION_ID_SECRET || 'flux-github-installation-id' }}
-          PRIVATE_KEY_SECRET: ${{ vars.FLUX_PRIVATE_KEY_SECRET || 'flux-github-private-key' }}
+          FLUX_APP_CLIENT_ID: ${{ secrets.FLUX_APP_CLIENT_ID }}
+          FLUX_APP_PRIVATE_KEY: ${{ secrets.FLUX_APP_PRIVATE_KEY }}
         run: |
           # Validate inputs and credentials before installing the selected environment.
           bash scripts/bootstrap-flux.sh

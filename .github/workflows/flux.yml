@@ -18,5 +18,3 @@ jobs:
     uses: ./.github/workflows/flux-bootstrap.yml
     with:
       server: ${{ inputs.server }}
-    secrets:
-      DEPLOYMENT_SECRET: ${{ secrets.DEPLOYMENT_SECRET }}
