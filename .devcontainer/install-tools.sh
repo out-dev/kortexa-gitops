@@ -18,14 +18,6 @@ verify() { printf '%s  %s\n' "$1" "$2" | sha256sum -c -; }
 
 for tool in "$@"; do
   case "$tool" in
-    terraform)
-      base=https://releases.hashicorp.com/terraform/1.13.5
-      file="terraform_1.13.5_linux_${arch}.zip"
-      download "$base/$file" "$file"
-      download "$base/terraform_1.13.5_SHA256SUMS" sums
-      grep -F "  $file" sums | sha256sum -c -
-      unzip -qo "$file" terraform
-      ;;
     kubectl)
       url="https://dl.k8s.io/release/v1.37.0/bin/linux/$arch/kubectl"
       download "$url" kubectl

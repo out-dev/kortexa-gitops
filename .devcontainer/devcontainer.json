@@ -2,7 +2,7 @@
   "name": "kortexa-gitops-devcontainer",
   "dockerComposeFile": "compose.yaml",
   "features": {
-    "ghcr.io/devcontainers/features/terraform:1": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {},
     "ghcr.io/devcontainers/features/azure-cli:1": {},
     "ghcr.io/jsburckhardt/devcontainer-features/uv:1": {},
     "ghcr.io/jsburckhardt/devcontainer-features/ruff:1": {}
