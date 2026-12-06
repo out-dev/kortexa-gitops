@@ -1,95 +1,45 @@
 # Local GitHub Actions runner
 
-This Ubuntu 26.04 image provides a persistent, repository-scoped GitHub Actions runner for Flux bootstrap on both k3s servers. It includes Azure CLI, OpenSSH, OpenSSL, jq, Helm, kubectl and the Flux CLI.
+Both repository runners use the Docker named volume `kortexa-secrets` at `/root/.kortexa`. The examples copy files from C:\kortexa\secrets on the workstation. Use this directory layout. Embed certificate data in the kubeconfigs and use API endpoints reachable from Docker.
 
-The commands below are for PowerShell on the workstation that runs Docker Desktop. They register a runner named `kortexa-gitops-runner` with the `kortexa-gitops-runner` label in `out-dev/kortexa-gitops`.
-
-## Prerequisites
-
-- Docker Desktop is running with Linux containers enabled.
-- Prepare `kortexa-test.yaml` and `kortexa-production.yaml` outside the repository. The examples mount them from `$env:USERPROFILE\.kube`. Embed any certificate files they use, and use Kubernetes API endpoints reachable from the container.
-- GitHub CLI is authenticated to `out-dev` and has repository access:
-
-  ```powershell
-  gh auth status --hostname github.com
-  ```
-
-## Build and install
-
-Build the image from the repository root:
-
-```powershell
-# Build the runner image.
-docker build --tag kortexa-gitops-runner:local --file local-runner/Dockerfile local-runner
+```text
+ssh/github_kortexa_admin
+ssh/github_kortexa_admin.pub
+ssh/known_hosts
+kube/kortexa-test.yaml
+kube/kortexa-production.yaml
+tls/<server-name>/fullchain.pem
+tls/<server-name>/tls.key
+bootstrap/
 ```
 
-Provision the SSH volume as described below before starting the runner. Request a short-lived registration token and start the container. Do not save the token in Git, a Dockerfile, or a committed environment file.
+Verify the SSH host fingerprints against each server console. For an existing installation, pause runner jobs, inspect the old cluster runner's mounts with `docker inspect kortexa-cluster-runner --format '{{json .Mounts}}'`, and copy its complete bootstrap state tree into `bootstrap/`, preserving subscription and account subdirectories. Retain the old volumes and a private backup until the existing state is verified. Collect the existing SSH, kubeconfig and TLS files under their paths above.
+
+## Build and start
+
+Run these PowerShell commands from the repository root with Docker Desktop in Linux container mode. Authenticate GitHub CLI for repository runner registration. Use a GHCR account with package read access and enter its token at the Docker password prompt.
 
 ```powershell
-# Locate the environment kubeconfigs on the Docker host.
-$kubeDir = Join-Path $env:USERPROFILE '.kube'
-# Request a short-lived registration token for this repository.
+# Authenticate to the private base image registry.
+docker login ghcr.io -u YOUR_GITHUB_LOGIN
+# Build the repository-specific Actions runner.
+docker build --pull --tag kortexa-gitops-runner:local --file local-runner/Dockerfile local-runner
+```
+
+For replacement, stop and remove the old container after verifying its persistent files. Reuse the populated volume and request a fresh token each time you create a runner container.
+
+```powershell
+# Request a short-lived repository registration token.
 $runnerToken = gh api --method POST repos/out-dev/kortexa-gitops/actions/runners/registration-token --jq .token
-# Start the runner with SSH access and the read-only kubeconfig.
+# Register this runner with the common volume.
 docker run --detach --name kortexa-gitops-runner --restart unless-stopped `
-  --mount 'type=volume,source=kortexa-gitops-runner-ssh,target=/root/.ssh' `
-  --mount "type=bind,source=$kubeDir/kortexa-test.yaml,target=/root/.kube/kortexa-test.yaml" `
-  --mount "type=bind,source=$kubeDir/kortexa-production.yaml,target=/root/.kube/kortexa-production.yaml,readonly" `
+  --mount 'type=volume,source=kortexa-secrets,target=/root/.kortexa,readonly' `
   --env 'RUNNER_URL=https://github.com/out-dev/kortexa-gitops' `
   --env "RUNNER_TOKEN=$runnerToken" `
   kortexa-gitops-runner:local
 ```
 
-The container registers the runner when it starts. Its registration token is short-lived and is only needed for this initial configuration. Bootstrap sets `KUBECONFIG` to the selected environment’s file and verifies its cluster identity over SSH.
-
-
-## Provision SSH access for k3s
-
-The runner reads `github_kortexa_admin` and `known_hosts` from the `kortexa-gitops-runner-ssh` volume mounted at `/root/.ssh`. Prepare a separate local folder outside the repository containing only the dedicated runner key and verified host entries.
-
-```powershell
-# Select the local folder containing the two SSH files.
-$sshSource = Join-Path $env:USERPROFILE '.ssh/kortexa-gitops-runner'
-
-# Populate the Docker volume and restrict access to its directory and files.
-docker run --rm --entrypoint /bin/bash `
-  --mount "type=bind,source=$sshSource,target=/ssh-source,readonly" `
-  --mount 'type=volume,source=kortexa-gitops-runner-ssh,target=/root/.ssh,volume-nocopy' `
-  kortexa-gitops-runner:local -ec '
-    # Limit access to the runner SSH directory.
-    chmod 0700 /root/.ssh
-    # Install the dedicated key and verified host entries with private permissions.
-    install -m 0600 /ssh-source/github_kortexa_admin /ssh-source/known_hosts /root/.ssh/
-  '
-```
-
-Use the `kortexa-gitops-runner` label in `runs-on` to target this runner. Confirm each target firewall allows inbound SSH from the runner's public IP and that the deployment login supports unattended sudo. Reuse the SSH volume when reinstalling the container.
-
-## Reinstall after rebuilding
-
-To replace the container after changing the Dockerfile or runner version, rebuild the image, initialize or reuse the SSH volume, remove the old container, obtain a new token and run the new image.
-
-```powershell
-# Rebuild the runner image.
-docker build --tag kortexa-gitops-runner:local --file local-runner/Dockerfile local-runner
-# Remove the old runner container.
-docker rm --force kortexa-gitops-runner
-
-# Locate the environment kubeconfigs on the Docker host.
-$kubeDir = Join-Path $env:USERPROFILE '.kube'
-# Request a short-lived registration token for this repository.
-$runnerToken = gh api --method POST repos/out-dev/kortexa-gitops/actions/runners/registration-token --jq .token
-# Start the runner with read-only SSH and kubeconfig mounts.
-docker run --detach --name kortexa-gitops-runner --restart unless-stopped `
-  --mount 'type=volume,source=kortexa-gitops-runner-ssh,target=/root/.ssh,readonly,volume-nocopy' `
-  --mount "type=bind,source=$kubeDir/kortexa-test.yaml,target=/root/.kube/kortexa-test.yaml,readonly" `
-  --mount "type=bind,source=$kubeDir/kortexa-production.yaml,target=/root/.kube/kortexa-production.yaml,readonly" `
-  --env 'RUNNER_URL=https://github.com/out-dev/kortexa-gitops' `
-  --env "RUNNER_TOKEN=$runnerToken" `
-  kortexa-gitops-runner:local
-```
-
-The entrypoint uses `--replace`, so GitHub retains one runner record named `kortexa-gitops-runner`.
+Populate the volume through the writable cluster runner using the [copy and permission commands](https://github.com/out-dev/kortexa-cluster/blob/main/local-runner/README.md#copy-credentials-into-the-shared-volume). The GitOps runner reads those same files.
 
 ## Verify and operate
 
@@ -103,9 +53,9 @@ The runner should show as `online` with the `kortexa-gitops-runner` label in the
 
 ```powershell
 # List the test contexts without contacting the cluster.
-docker exec kortexa-gitops-runner kubectl --kubeconfig=/root/.kube/kortexa-test.yaml config get-contexts
+docker exec kortexa-gitops-runner kubectl --kubeconfig=/root/.kortexa/kube/kortexa-test.yaml config get-contexts
 # List the production contexts without contacting the cluster.
-docker exec kortexa-gitops-runner kubectl --kubeconfig=/root/.kube/kortexa-production.yaml config get-contexts
+docker exec kortexa-gitops-runner kubectl --kubeconfig=/root/.kortexa/kube/kortexa-production.yaml config get-contexts
 # Check the kubectl client version.
 docker exec kortexa-gitops-runner kubectl version --client
 # Check the Helm client version.

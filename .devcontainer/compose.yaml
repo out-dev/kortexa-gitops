@@ -1,6 +1,5 @@
 services:
   workspace:
-    image: kortexa-gitops-devcontainer
-    build: .
+    image: ghcr.io/out-dev/kortexa-devcontainer-base:latest
     volumes:
       - ..:/workspaces/kortexa-gitops
