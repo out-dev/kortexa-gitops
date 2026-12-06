@@ -1,6 +1,6 @@
 # Kortexa GitOps
 
-Flux reconciles `main` from this repository into two k3s clusters. Test reads `clusters/test` and production reads `clusters/production`.
+Flux reconciles `main` from this repository into two k3s clusters. The shared Flux instance enables helm-controller to reconcile HelmRelease resources in both clusters. Test reads `clusters/test` and production reads `clusters/production`.
 
 1. Provision the existing Flux App credentials through **Repository environments** in `out-dev/kortexa-config`. Prepare the repository runner and complete the migration checkpoints for existing installations before merging the new roots. Follow the [operator setup](docs/operator-setup.md).
 2. Dispatch **Set up Flux** on `main` twice for test, then twice for production. Each run verifies one server, installs Flux Operator with Helm and checks the fetched and applied revisions.

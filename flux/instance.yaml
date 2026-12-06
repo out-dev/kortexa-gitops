@@ -10,6 +10,7 @@ spec:
   components:
     - source-controller
     - kustomize-controller
+    - helm-controller
   sync:
     kind: GitRepository
     provider: github
