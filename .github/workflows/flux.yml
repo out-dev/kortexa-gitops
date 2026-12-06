@@ -16,5 +16,6 @@ jobs:
   bootstrap:
     if: github.ref == 'refs/heads/main'
     uses: ./.github/workflows/flux-bootstrap.yml
+    secrets: inherit
     with:
       server: ${{ inputs.server }}
