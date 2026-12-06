@@ -1,0 +1,6 @@
+image: hashicorp/http-echo:1.0.0
+message: "Hello world, I'm alive!"
+ingress:
+  enabled: false
+  host: ""
+  className: ""

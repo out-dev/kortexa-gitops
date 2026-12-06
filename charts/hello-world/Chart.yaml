@@ -1,0 +1,4 @@
+apiVersion: v2
+name: hello-world
+description: A small HTTP greeting for the Flux deployment walkthrough
+version: 0.1.0

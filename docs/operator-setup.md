@@ -35,18 +35,31 @@ kustomize:
 
 ## Application handoff
 
-The initial roots reconcile Flux itself. To onboard an application, put its Deployment and associated resources in a Kustomize base under `apps/<application>/base`. Add one Kustomize overlay per environment under `apps/<application>/overlays/`. Each overlay references `../../base`. Reference only the matching overlay from each cluster root's resources.
+The hello-world example serves `Hello world, I'm alive!` at `http://hw-test.kortexa.eu/`. Its Deployment, Service and Ingress are defined in the Helm chart under `charts/hello-world/`.
 
-For example, the test overlay's `kustomization.yaml` can contain the following once the application's base exists. Set `name` to the image name used by its Deployment.
+1. Define the Flux HelmRelease in `workloads/apps/hello-world/base/`. It installs the chart from this repository into the test cluster's `default` namespace. Use `workloads/infrastructure/` for releases of shared cluster services.
+2. Set the greeting and ingress hostname in `workloads/apps/hello-world/overlays/test/values.yaml`. This file patches the HelmRelease's `spec.values`. The test cluster opts in by listing the overlay under `resources` in `clusters/test/kustomization.yaml`.
+3. Ensure DNS for `hw-test.kortexa.eu` points to the test ingress controller's reachable address and accepts HTTP traffic on port 80. The example uses the default IngressClass. If your controller requires an explicit class, set `spec.values.ingress.className` in the test overlay to its installed class name.
+4. Merge the chart and release to `main`. Flux polls Git every minute. Run these commands in Bash inside the runner after the root has picked up the merge.
 
-```yaml
-apiVersion: kustomize.config.k8s.io/v1beta1
-kind: Kustomization
-resources:
-  - ../../base
-images:
-  - name: ghcr.io/out-dev/example
-    newTag: "1.2.3"
+```bash
+# Select the test cluster for these checks.
+export KUBECONFIG=/root/.kube/kortexa-test.yaml
+# Check the Ready condition and compare the applied revision with the merged commit.
+flux get kustomizations flux-system -n flux-system
+# Wait for Helm to finish installing the release.
+kubectl -n flux-system wait helmrelease/hello-world --for=condition=Ready --timeout=5m
+# Check that the application pod completed its rollout.
+kubectl -n default rollout status deployment/hello-world --timeout=5m
+# Inspect the hostname and address published for the application.
+kubectl -n default get ingress hello-world
 ```
 
-The application build publishes the image first. Its handoff is a commit to the GitOps repository changing the selected overlay's `images[].newTag` on `main`. Use immutable release tags, or specify an image digest with `images[].digest`. Flux polls Git every minute. Verify the root's applied revision and the application's Deployment rollout on test, then promote by changing the production overlay to the same image. Roll back by reverting the affected environment's image pin on `main`.
+From a client with access to the test ingress, request the greeting.
+
+```bash
+# Read the greeting through the test hostname.
+curl --fail --show-error http://hw-test.kortexa.eu/
+```
+
+For a second release, change `spec.values.message` in the test overlay and merge to `main`. Check the applied revision, rollout and HTTP response again. To roll back the greeting, revert that values change in Git. Chart template edits also trigger a Helm upgrade because the release tracks Git revisions.
