@@ -16,6 +16,10 @@ case "${TARGET:-}" in
   ubuntu-16gb-hel1-2) stage=production ;;
   *) die "Unknown server selection." ;;
 esac
+# Use the selected environment's runner kubeconfig for kubectl, Helm and Flux.
+export KUBECONFIG="/root/.kube/kortexa-${stage}.yaml"
+# Fail before connecting if the selected mount is missing or unreadable.
+[[ -f $KUBECONFIG && -r $KUBECONFIG ]] || die "Cannot read runner kubeconfig $KUBECONFIG."
 # Match the environment configuration to the dispatch selection.
 [[ ${SERVER_NAME:-} == "$TARGET" ]] || die "SERVER_NAME does not match the selected server."
 # Require the main revision represented by this checkout.

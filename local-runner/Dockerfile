@@ -44,7 +44,6 @@ RUN bash /tmp/install-tools.sh && rm /tmp/install-tools.sh
 RUN chmod +x /entrypoint.sh
 
 ENV RUNNER_ALLOW_RUNASROOT=1 \
-    KUBECONFIG=/root/.kube/config \
     RUNNER_URL=https://github.com/out-dev/kortexa-gitops \
     RUNNER_NAME=kortexa-gitops-runner \
     RUNNER_LABELS=kortexa-gitops-runner \
