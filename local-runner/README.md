@@ -33,7 +33,7 @@ For replacement, stop and remove the old container after verifying its persisten
 $runnerToken = gh api --method POST repos/out-dev/kortexa-gitops/actions/runners/registration-token --jq .token
 # Register this runner with the common volume.
 docker run --detach --name kortexa-gitops-runner --restart unless-stopped `
-  --mount 'type=volume,source=kortexa-secrets,target=/root/.kortexa,readonly' `
+  --mount 'type=volume,source=kortexa-secrets,target=/root/.kortexa' `
   --env 'RUNNER_URL=https://github.com/out-dev/kortexa-gitops' `
   --env "RUNNER_TOKEN=$runnerToken" `
   kortexa-gitops-runner:local
