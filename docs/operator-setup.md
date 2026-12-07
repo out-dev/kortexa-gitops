@@ -5,7 +5,7 @@
 1. Install the existing Flux GitHub App on `out-dev/kortexa-gitops` with read-only Contents access. Save its Client ID and full multiline PEM as Actions source secrets `FLUX_APP_CLIENT_ID` and `FLUX_APP_PRIVATE_KEY` in `out-dev/kortexa-config`. [GitHub App authentication](https://fluxcd.io/flux/installation/bootstrap/github/)
 2. Give the environment-management App in `kortexa-config` access to the target repository. Review `repositories/kortexa-gitops.yaml` against the existing target settings before deploying. The config workflow applies all configured targets and removes undeclared variables and secrets in each managed environment.
 3. Merge the config change, run **Repository environments** on its default branch, and verify both target environments contain `SERVER_NAME`, `SERVER_IPV4`, `SSH_USER`, `SSH_PORT` and the secrets `AZURE_CRED`, `FLUX_APP_CLIENT_ID`, `FLUX_APP_PRIVATE_KEY`. For test, set `SERVER_NAME` to `ubuntu-16gb-nbg1-0` and `SERVER_IPV4` to `157.90.237.186`. For production, set `SERVER_NAME` to `ubuntu-16gb-nbg1-1` and `SERVER_IPV4` to `2.31.150.189`. Restrict both environments to deployments from `main`.
-4. Build the updated repository runner image and mount its dedicated SSH identity, verified host entries and read-only kubeconfigs at `/root/.kortexa/kube/kortexa-test.yaml` and `/root/.kortexa/kube/kortexa-production.yaml`. Provide one reachable context per cluster and check the Helm, Flux and kubectl clients in the container. The selected host must allow noninteractive `sudo -n k3s kubectl`. [Runner setup](../local-runner/README.md)
+4. Build the updated repository runner image and mount its dedicated SSH identity, verified host entries and read-only kubeconfigs at `/root/.kortexa/kortexa-test.yaml` and `/root/.kortexa/kortexa-production.yaml`. Provide one reachable context per cluster and check the Helm, Flux and kubectl clients in the container. The selected host must allow noninteractive `sudo -n k3s kubectl`. [Runner setup](../local-runner/README.md)
 
 ## Migrate existing installations before switching the roots
 
@@ -44,7 +44,7 @@ The hello-world example serves `Hello world, I'm alive!` at `http://hw-test.kort
 
 ```bash
 # Select the test cluster for these checks.
-export KUBECONFIG=/root/.kortexa/kube/kortexa-test.yaml
+export KUBECONFIG=/root/.kortexa/kortexa-test.yaml
 # Check the Ready condition and compare the applied revision with the merged commit.
 flux get kustomizations flux-system -n flux-system
 # Wait for Helm to finish installing the release.

@@ -6,8 +6,8 @@ Both repository runners use the Docker named volume `kortexa-secrets` at `/root/
 ssh/github_kortexa_admin
 ssh/github_kortexa_admin.pub
 ssh/known_hosts
-kube/kortexa-test.yaml
-kube/kortexa-production.yaml
+kortexa-test.yaml
+kortexa-production.yaml
 tls/<server-name>/fullchain.pem
 tls/<server-name>/tls.key
 bootstrap/
@@ -53,9 +53,9 @@ The runner should show as `online` with the `kortexa-gitops-runner` label in the
 
 ```powershell
 # List the test contexts without contacting the cluster.
-docker exec kortexa-gitops-runner kubectl --kubeconfig=/root/.kortexa/kube/kortexa-test.yaml config get-contexts
+docker exec kortexa-gitops-runner kubectl --kubeconfig=/root/.kortexa/kortexa-test.yaml config get-contexts
 # List the production contexts without contacting the cluster.
-docker exec kortexa-gitops-runner kubectl --kubeconfig=/root/.kortexa/kube/kortexa-production.yaml config get-contexts
+docker exec kortexa-gitops-runner kubectl --kubeconfig=/root/.kortexa/kortexa-production.yaml config get-contexts
 # Check the kubectl client version.
 docker exec kortexa-gitops-runner kubectl version --client
 # Check the Helm client version.

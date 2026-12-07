@@ -17,7 +17,7 @@ case "${TARGET:-}" in
   *) die "Unknown server selection." ;;
 esac
 # Use the selected environment's runner kubeconfig for kubectl, Helm and Flux.
-export KUBECONFIG="/root/.kortexa/kube/kortexa-${stage}.yaml"
+export KUBECONFIG="/root/.kortexa/kortexa-${stage}.yaml"
 # Fail before connecting if the selected mount is missing or unreadable.
 [[ -f $KUBECONFIG && -r $KUBECONFIG ]] || die "Cannot read runner kubeconfig $KUBECONFIG."
 # Match the environment configuration to the dispatch selection.
