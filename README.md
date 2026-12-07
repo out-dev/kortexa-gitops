@@ -4,7 +4,7 @@ Flux reconciles `main` from this repository into two k3s clusters. The shared Fl
 
 1. Provision the existing Flux App credentials through **Repository environments** in `out-dev/kortexa-config`. Prepare the repository runner and complete the migration checkpoints for existing installations before merging the new roots. Follow the [operator setup](docs/operator-setup.md).
 2. Dispatch **Set up Flux** on `main` twice for test, then twice for production. Each run verifies one server, installs Flux Operator with Helm and checks the fetched and applied revisions.
-3. Deploy the hello-world Helm chart by merging its test release to `main`. Flux installs the application and its Ingress for `hw-test.kortexa.eu`. Follow the [application walkthrough](docs/operator-setup.md#application-handoff) to verify it and change the greeting.
+3. Merge the hello-world release configuration to `main`. Flux installs the chart in both clusters, with ingress at `hw-test.kortexa.eu` in test and `hw.kortexa.eu` in production. Follow the [application walkthrough](docs/operator-setup.md#application-handoff) to verify each release.
 
 Sign in to GHCR with package read access, then open this checkout in the `kortexa-gitops-devcontainer` dev container. Run the setup CLI from the repository root with:
 

@@ -35,11 +35,11 @@ kustomize:
 
 ## Application handoff
 
-The hello-world example serves `Hello world, I'm alive!` at `http://hw-test.kortexa.eu/`. Its Deployment, Service and Ingress are defined in the Helm chart under `charts/hello-world/`.
+The hello-world chart under `charts/hello-world/` serves `Hello world, I'm alive!` at `http://hw-test.kortexa.eu/` in test and `http://hw.kortexa.eu/` in production.
 
-1. Define the Flux HelmRelease in `workloads/apps/hello-world/base/`. It installs the chart from this repository into the test cluster's `default` namespace. Use `workloads/infrastructure/` for releases of shared cluster services.
-2. Set the greeting and ingress hostname in `workloads/apps/hello-world/overlays/test/values.yaml`. This file patches the HelmRelease's `spec.values`. The test cluster opts in by listing the overlay under `resources` in `clusters/test/kustomization.yaml`.
-3. Ensure DNS for `hw-test.kortexa.eu` points to the test ingress controller's reachable address and accepts HTTP traffic on port 80. The example uses the default IngressClass. If your controller requires an explicit class, set `spec.values.ingress.className` in the test overlay to its installed class name.
+1. Define the Flux HelmRelease in `workloads/apps/hello-world/base/`. It installs the chart into each cluster's `default` namespace. Use `workloads/infrastructure/` for releases of shared cluster services.
+2. Set each ingress hostname in `workloads/apps/hello-world/overlays/<environment>/values.yaml`. Each cluster lists its own overlay under `resources` in `clusters/<environment>/kustomization.yaml`.
+3. Point each DNS name at its cluster's ingress controller and ensure the controller accepts HTTP on port 80. If the controller requires an explicit IngressClass, set `spec.values.ingress.className` in that cluster's overlay.
 4. Merge the chart and release to `main`. Flux polls Git every minute. Run these commands in Bash inside the runner after the root has picked up the merge.
 
 ```bash
@@ -55,11 +55,13 @@ kubectl -n default rollout status deployment/hello-world --timeout=5m
 kubectl -n default get ingress hello-world
 ```
 
-From a client with access to the test ingress, request the greeting.
+Repeat the cluster checks with `KUBECONFIG=/root/.kortexa/kortexa-production.yaml`. From a client with access to both ingress endpoints, request each greeting.
 
 ```bash
 # Read the greeting through the test hostname.
 curl --fail --show-error http://hw-test.kortexa.eu/
+# Read the greeting through the production hostname.
+curl --fail --show-error http://hw.kortexa.eu/
 ```
 
 For a second release, change `spec.values.message` in the test overlay and merge to `main`. Check the applied revision, rollout and HTTP response again. To roll back the greeting, revert that values change in Git. Chart template edits also trigger a Helm upgrade because the release tracks Git revisions.

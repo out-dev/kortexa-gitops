@@ -1,0 +1,11 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: hello-world
+  namespace: flux-system
+spec:
+  values:
+    message: "Hello world, I'm alive in production!"
+    ingress:
+      enabled: true
+      host: hw.kortexa.eu

@@ -5,7 +5,7 @@ metadata:
   namespace: flux-system
 spec:
   values:
-    message: "Hello world, I'm alive!"
+    message: "Hello world, I'm alive in test!"
     ingress:
       enabled: true
       host: hw-test.kortexa.eu
