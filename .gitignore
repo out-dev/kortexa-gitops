@@ -22,8 +22,8 @@ crash*.log
 !/terraform/bootstrap/terraform.tfvars
 !/terraform/bootstrap/servers.auto.tfvars
 !/terraform/hetzner/servers.auto.tfvars
-!/terraform/*/ubuntu-16gb-hel1-2.tfvars
-!/terraform/*/ubuntu-4gb-nbg1-1.tfvars
+!/terraform/*/ubuntu-16gb-nbg1-1.tfvars
+!/terraform/*/ubuntu-16gb-nbg1-0.tfvars
 .terraform-deploy/
 .terraform-deployment/
 .terraform-*-*/

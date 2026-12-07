@@ -12,8 +12,8 @@ die() {
 
 # Resolve the allowed target to its committed reconciliation root.
 case "${TARGET:-}" in
-  ubuntu-4gb-nbg1-1) stage="test" ;;
-  ubuntu-16gb-hel1-2) stage=production ;;
+  ubuntu-16gb-nbg1-0) stage="test" ;;
+  ubuntu-16gb-nbg1-1) stage=production ;;
   *) die "Unknown server selection." ;;
 esac
 # Use the selected environment's runner kubeconfig for kubectl, Helm and Flux.

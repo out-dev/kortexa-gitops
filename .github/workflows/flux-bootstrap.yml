@@ -9,8 +9,8 @@ permissions:
   contents: read
 jobs:
   bootstrap:
-    if: github.ref == 'refs/heads/main' && (inputs.server == 'ubuntu-4gb-nbg1-1' || inputs.server == 'ubuntu-16gb-hel1-2')
-    environment: ${{ inputs.server == 'ubuntu-4gb-nbg1-1' && 'test' || 'production' }}
+    if: github.ref == 'refs/heads/main' && (inputs.server == 'ubuntu-16gb-nbg1-0' || inputs.server == 'ubuntu-16gb-nbg1-1')
+    environment: ${{ inputs.server == 'ubuntu-16gb-nbg1-0' && 'test' || 'production' }}
     runs-on: [self-hosted, linux, kortexa-gitops-runner]
     concurrency:
       group: flux-bootstrap-${{ inputs.server }}

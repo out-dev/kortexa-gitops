@@ -6,10 +6,10 @@ on:
         description: Target k3s server
         type: choice
         required: true
-        default: ubuntu-4gb-nbg1-1
+        default: ubuntu-16gb-nbg1-0
         options:
-          - ubuntu-4gb-nbg1-1
-          - ubuntu-16gb-hel1-2
+          - ubuntu-16gb-nbg1-0
+          - ubuntu-16gb-nbg1-1
 permissions:
   contents: read
 jobs:

@@ -12,8 +12,8 @@ def find_repo():
     raise ValueError("Run kortexa-gitops-setup from a kortexa-gitops checkout.")
 
 
-Server = Literal["ubuntu-16gb-hel1-2", "ubuntu-4gb-nbg1-1"]
-ADDRESSES = {"ubuntu-16gb-hel1-2": "77.42.10.205", "ubuntu-4gb-nbg1-1": "128.140.70.37"}
+Server = Literal["ubuntu-16gb-nbg1-1", "ubuntu-16gb-nbg1-0"]
+ADDRESSES = {"ubuntu-16gb-nbg1-1": "2.31.150.189", "ubuntu-16gb-nbg1-0": "157.90.237.186"}
 
 
 def selected_server():
