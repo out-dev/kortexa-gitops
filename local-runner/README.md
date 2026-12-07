@@ -3,9 +3,9 @@
 Both repository runners use the Docker named volume `kortexa-secrets` at `/root/.kortexa`. The examples copy files from C:\kortexa\secrets on the workstation. Use this directory layout. Embed certificate data in the kubeconfigs and use API endpoints reachable from Docker.
 
 ```text
-ssh/github_kortexa_admin
-ssh/github_kortexa_admin.pub
-ssh/known_hosts
+github_kortexa_admin
+github_kortexa_admin.pub
+known_hosts
 kortexa-test.yaml
 kortexa-production.yaml
 tls/<server-name>/fullchain.pem

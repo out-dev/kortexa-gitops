@@ -30,10 +30,12 @@ python3 -c 'import ipaddress,sys; ipaddress.IPv4Address(sys.argv[1])' "${SERVER_
 [[ ${SSH_USER:-} =~ ^[a-z_][a-z0-9_-]*$ && ${SSH_PORT:-} =~ ^[1-9][0-9]{0,4}$ && $SSH_PORT -le 65535 ]] || die "Invalid SSH login or port."
 # Use only the enrolled key and verified host entries for this connection.
 ssh_args=(-F /dev/null -o BatchMode=yes -o ConnectTimeout=10 -o StrictHostKeyChecking=yes
-  -o GlobalKnownHostsFile=/dev/null -o "UserKnownHostsFile=$HOME/.ssh/known_hosts"
-  -o IdentitiesOnly=yes -i "$HOME/.ssh/github_kortexa_admin" -p "$SSH_PORT" "$SSH_USER@$SERVER_IPV4")
-# Verify the enrolled host before querying its cluster identity.
-[[ $(ssh "${ssh_args[@]}" hostname -s) == "$TARGET" ]] || die "Remote hostname does not match the selection."
+  -o GlobalKnownHostsFile=/dev/null -o UserKnownHostsFile=/root/.kortexa/known_hosts
+  -o IdentitiesOnly=yes -i /root/.kortexa/github_kortexa_admin -p "$SSH_PORT" "$SSH_USER@$SERVER_IPV4")
+# Read the hostname through the verified SSH connection.
+remote_hostname=$(ssh "${ssh_args[@]}" hostname -s) || die "Could not read the remote hostname over SSH."
+# Match the reported hostname to the selected server.
+[[ $remote_hostname == "$TARGET" ]] || die "Remote hostname does not match the selection."
 # Read the stable cluster identity through the verified SSH connection.
 uid=$(ssh "${ssh_args[@]}" sudo -n k3s kubectl get namespace kube-system -o jsonpath='{.metadata.uid}')
 # Reject an empty identity before comparing contexts.
