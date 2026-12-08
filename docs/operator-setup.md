@@ -65,3 +65,15 @@ curl --fail --show-error http://hw.kortexa.eu/
 ```
 
 For a second release, change `spec.values.message` in the test overlay and merge to `main`. Check the applied revision, rollout and HTTP response again. To roll back the greeting, revert that values change in Git. Chart template edits also trigger a Helm upgrade because the release tracks Git revisions.
+
+## Publish the test OIDC documents
+
+The test Flux root deploys a small nginx service for `oidc-test.kortexa.eu`. It serves the public files in `workloads/infrastructure/oidc/test` at the two exact OIDC paths. The test Hetzner load balancer terminates HTTPS with the existing wildcard certificate and forwards requests to Traefik.
+
+1. Use the [k3s OIDC export workflow](https://github.com/out-dev/kortexa-cluster/blob/main/docs/operator-setup.md#configure-and-export-k3s-oidc) to refresh the files in the local runner volume. After a signing key rotation, copy `openid-configuration-test.json` and `jwks-test.json` from `/root/.kortexa` in the runner to `workloads/infrastructure/oidc/test` and merge both public documents together. Kustomize generates a new ConfigMap name so Flux rolls out the pair together.
+2. Set the DNS A record for `oidc-test.kortexa.eu` to the test HTTPS load balancer IPv4 address. Use the same load balancer as `hw-test.kortexa.eu`.
+3. After Flux applies the commit, verify the `test-oidc` Deployment is Ready and both HTTPS paths return HTTP 200 with `Content-Type: application/json`. Check that discovery reports the exact issuer URL and that its `jwks_uri` points to the published JWKS.
+
+`https://oidc-test.kortexa.eu/.well-known/openid-configuration`
+
+`https://oidc-test.kortexa.eu/openid/v1/jwks`
