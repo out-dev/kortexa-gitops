@@ -77,3 +77,8 @@ The test Flux root deploys a small nginx service for `oidc-test.kortexa.eu`. It 
 `https://oidc-test.kortexa.eu/.well-known/openid-configuration`
 
 `https://oidc-test.kortexa.eu/openid/v1/jwks`
+## Verify test Key Vault sync
+
+Flux installs External Secrets Operator in the test cluster. Its namespaced SecretStore uses the federated account `default/azure-reader` and the test node's user-assigned managed identity. The identity needs list and get access to secrets in `kv-kortexa-test-a70f7e40`. Every 15 minutes the operator collects vault secrets into the Kubernetes Secret `default/test-key-vault`, with one key per vault secret name. Access to this aggregate Secret grants access to all its values.
+
+On the test context, check `kubectl -n default get secretstore,externalsecret` for Ready conditions. Check `kubectl -n default describe externalsecret test-key-vault` for reconciliation events. Flux retries the vault manifests while Helm installs the operator CRDs.

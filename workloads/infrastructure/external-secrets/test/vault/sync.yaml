@@ -1,0 +1,28 @@
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: test-key-vault
+spec:
+  provider:
+    azurekv:
+      authType: WorkloadIdentity
+      vaultUrl: https://kv-kortexa-test-a70f7e40.vault.azure.net
+      serviceAccountRef:
+        name: azure-reader
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: test-key-vault
+spec:
+  refreshInterval: 15m
+  secretStoreRef:
+    kind: SecretStore
+    name: test-key-vault
+  target:
+    name: test-key-vault
+    creationPolicy: Owner
+  dataFrom:
+    - find:
+        name:
+          regexp: ".*"
