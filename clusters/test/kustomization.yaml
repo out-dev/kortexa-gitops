@@ -4,3 +4,4 @@ resources:
   - bootstrap
   - ../../workloads/apps/hello-world/overlays/test
   - ../../workloads/infrastructure/oidc/test
+  - ../../workloads/infrastructure/external-secrets/test
