@@ -80,8 +80,17 @@ Each Flux root deploys nginx in the default namespace to serve its cluster's pub
 3. Point the issuer host's DNS A record to that stage's HTTPS load balancer IPv4 address.
 4. After Flux reconciles the commit, verify the stage's Deployment is Ready. Request `/.well-known/openid-configuration` and `/openid/v1/jwks` over HTTPS on the issuer host. Verify both return HTTP 200 with `Content-Type: application/json`, discovery names the exact HTTPS issuer and JWKS URL, and the published keys match the stage's export.
 
-## Verify test Key Vault sync
+## Verify External Secrets Operator
 
-Flux installs External Secrets Operator in the test cluster. Its namespaced SecretStore uses the federated account `default/azure-reader` and the test node's user-assigned managed identity. The identity needs list and get access to secrets in `kv-kortexa-test-a70f7e40`. Every 15 minutes the operator collects vault secrets into the Kubernetes Secret `default/test-key-vault`, with one key per vault secret name. Access to this aggregate Secret grants access to all its values.
+Both clusters use the same Helm release, scoped to the default namespace. On the selected cluster context, run `kubectl -n flux-system get helmrelease external-secrets` and verify Ready is True. Run `kubectl -n external-secrets rollout status deployment/external-secrets` to verify the controller rollout.
 
-On the test context, check `kubectl -n default get secretstore,externalsecret` for Ready conditions. Check `kubectl -n default describe externalsecret test-key-vault` for reconciliation events. Flux retries the vault manifests while Helm installs the operator CRDs.
+## Verify Key Vault sync
+
+Each cluster creates its own ServiceAccount named `default/azure-reader`. Configure each managed identity's federated credential with its cluster issuer, subject `system:serviceaccount:default:azure-reader` and audience `api://AzureADTokenExchange`. Each identity needs list and get access to secrets in its own vault.
+
+| Cluster | Issuer | Managed identity | Key Vault | Kubernetes Secret in default |
+| --- | --- | --- | --- | --- |
+| test | https://oidc-test.kortexa.eu | msi-ubuntu-16gb-nbg1-0 | kv-kortexa-test-a70f7e40 | test-key-vault |
+| production | https://oidc.kortexa.eu | msi-ubuntu-16gb-nbg1-1 | kv-kortexa-prod-55d4dc4b | production-key-vault |
+
+On each cluster context, run `kubectl -n default get secretstore,externalsecret` and verify both resources report Ready. The operator syncs every vault secret into the indicated Kubernetes Secret every 15 minutes. Read access to that Secret grants access to all its values.

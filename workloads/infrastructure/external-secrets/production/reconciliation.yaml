@@ -1,0 +1,13 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: production-vault-sync
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 30s
+  path: ./workloads/infrastructure/external-secrets/production/vault
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  prune: true
