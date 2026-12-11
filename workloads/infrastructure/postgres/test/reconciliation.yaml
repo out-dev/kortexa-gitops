@@ -1,0 +1,105 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: test-pg-operator
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 30s
+  path: ./workloads/infrastructure/postgres/test/operator
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  prune: true
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: test-pg-store
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 30s
+  timeout: 5m
+  dependsOn:
+    - name: test-vault-sync
+  path: ./workloads/infrastructure/postgres/test/store
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  prune: true
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: test-pg-postgres-auth
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 30s
+  timeout: 5m
+  dependsOn:
+    - name: test-pg-store
+  path: ./workloads/infrastructure/postgres/test/postgres-auth
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  prune: true
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: test-pg-pgadmin-auth
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 30s
+  timeout: 5m
+  dependsOn:
+    - name: test-pg-store
+  path: ./workloads/infrastructure/postgres/test/pgadmin-auth
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  prune: true
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: test-pg-database
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 30s
+  timeout: 5m
+  dependsOn:
+    - name: test-pg-postgres-auth
+    - name: test-pg-operator
+  path: ./workloads/infrastructure/postgres/test/database
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  prune: true
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: test-pg-pgadmin
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 30s
+  timeout: 5m
+  dependsOn:
+    - name: test-pg-pgadmin-auth
+  path: ./workloads/infrastructure/postgres/test/pgadmin
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  prune: true
+  wait: true

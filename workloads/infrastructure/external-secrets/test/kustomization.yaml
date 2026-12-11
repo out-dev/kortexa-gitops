@@ -3,3 +3,26 @@ kind: Kustomization
 resources:
   - ../operator
   - reconciliation.yaml
+patches:
+  - target:
+      kind: HelmRelease
+      name: external-secrets
+    patch: |-
+      - op: replace
+        path: /spec/values/scopedNamespace
+        value: ""
+      - op: replace
+        path: /spec/values/scopedRBAC
+        value: false
+      - op: add
+        path: /spec/values/processClusterExternalSecret
+        value: false
+      - op: add
+        path: /spec/values/processClusterPushSecret
+        value: false
+      - op: add
+        path: /spec/values/processClusterGenerator
+        value: false
+      - op: add
+        path: /spec/values/processPushSecret
+        value: false
