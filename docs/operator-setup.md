@@ -82,7 +82,7 @@ Each Flux root deploys nginx in the default namespace to serve its cluster's pub
 
 ## Verify External Secrets Operator
 
-Both clusters use the same Helm release, scoped to the default namespace. On the selected cluster context, run `kubectl -n flux-system get helmrelease external-secrets` and verify Ready is True. Run `kubectl -n external-secrets rollout status deployment/external-secrets` to verify the controller rollout.
+Production scopes External Secrets Operator to the default namespace. Test watches multiple namespaces and enables ClusterSecretStore reconciliation. On the selected cluster context, run `kubectl -n flux-system get helmrelease external-secrets` and verify Ready is True. Run `kubectl -n external-secrets rollout status deployment/external-secrets` to verify the controller rollout.
 
 ## Verify Key Vault sync
 
@@ -94,3 +94,12 @@ Each cluster creates its own ServiceAccount named `default/azure-reader`. Config
 | production | https://oidc.kortexa.eu | msi-ubuntu-16gb-nbg1-1 | kv-kortexa-prod-55d4dc4b | production-key-vault |
 
 On each cluster context, run `kubectl -n default get secretstore,externalsecret` and verify both resources report Ready. The operator syncs every vault secret into the indicated Kubernetes Secret every 15 minutes. Read access to that Secret grants access to all its values.
+
+## Test PostgreSQL and pgAdmin
+
+1. The rollout expects four existing entries in the test vault. `postgres-admin-username` must contain `postgres`, and `postgres-admin-password` supplies its database password. `pgadmin-admin-email` and `pgadmin-admin-password` initialize the separate pgAdmin web account. The deployment reads the entries using the existing federated identity. The aggregate sync described above also includes these entries.
+2. Point `pgadmin-test.kortexa.eu` at the same HTTPS load balancer as `hw-test.kortexa.eu`. Check the certificate covers the hostname. PostgreSQL listens inside the cluster at `kortexa-pg-rw.cloud-native-pg.svc:5432`.
+3. Check `kubectl -n flux-system get kustomizations` on test. The database waits for its credential sync and CloudNativePG Helm release. pgAdmin waits for its own credential sync. Inspect `kubectl -n cloud-native-pg get externalsecret,clusters.postgresql.cnpg.io,pvc,pods` and verify readiness and bound volumes.
+4. Open [test pgAdmin](https://pgadmin-test.kortexa.eu), sign in with the web account, select **Servers → kortexa-pg**, and enter the database password when prompted. Use the Query Tool on the maintenance database to run `SELECT current_user` and `SELECT datname FROM pg_database ORDER BY datname`. Expect `postgres` as the user and exactly `postgres`, `template0`, and `template1` on first install. Application databases and migrations are added by later releases.
+5. Before handing over an empty test server, verify a disposable committed table and row survive replacement of the primary pod, then drop the table. Verify pgAdmin retains its login and server registration after restarting its deployment. Each workload uses its own node-local volume. Loss of the server can lose both volumes.
+6. External Secrets refreshes the database credentials every 15 minutes. For pgAdmin, the container reads its bootstrap login on first initialization. Rotate an existing web account through pgAdmin and coordinate its vault entry separately.

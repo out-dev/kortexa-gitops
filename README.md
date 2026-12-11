@@ -8,6 +8,7 @@ Flux reconciles `main` from this repository into two k3s clusters. The shared Fl
 4. Publish each cluster's k3s OIDC documents through its HTTPS load balancer. Follow the [OIDC publishing steps](docs/operator-setup.md#publish-the-oidc-documents) after exporting discovery and JWKS to the local runner.
 
 5. Flux installs External Secrets Operator in both clusters. Each cluster synchronizes its own Key Vault after the federated credential and vault access are configured. [Operator checks](docs/operator-setup.md#verify-external-secrets-operator)
+6. On test, Flux installs CloudNativePG and syncs credentials for PostgreSQL and pgAdmin. Verify the database and HTTPS login using the [PostgreSQL and pgAdmin handoff](docs/operator-setup.md#test-postgresql-and-pgadmin).
 
 Sign in to GHCR with package read access, then open this checkout in the `kortexa-gitops-devcontainer` dev container. Run the setup CLI from the repository root with:
 
