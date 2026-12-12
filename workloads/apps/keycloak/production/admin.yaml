@@ -1,0 +1,19 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  namespace: keycloak
+  name: keycloak-admin
+spec:
+  refreshInterval: 15m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: production-postgres-vault
+  target:
+    name: keycloak-admin
+  data:
+    - secretKey: username
+      remoteRef:
+        key: keycloak-bootstrap-admin-username
+    - secretKey: password
+      remoteRef:
+        key: keycloak-bootstrap-admin-password
