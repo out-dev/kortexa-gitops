@@ -6,3 +6,4 @@ resources:
   - ../../workloads/infrastructure/oidc/test
   - ../../workloads/infrastructure/external-secrets/test
   - ../../workloads/infrastructure/postgres/test
+  - keycloak.yaml

@@ -1,0 +1,12 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: keycloak
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  name: keycloak
+  owner: keycloak
+  databaseReclaimPolicy: retain
+  cluster:
+    name: kortexa-pg
