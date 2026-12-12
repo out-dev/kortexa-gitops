@@ -111,3 +111,18 @@ Flux installs the operator and waits for the production vault credential sync be
 Verify that the production Flux Kustomizations for the operator, store, credentials and database are ready. Check that the cluster has one ready primary and the 10 GiB local-path claim is bound. From inside production, verify password authentication to `kortexa-pg-rw.cloud-native-pg.svc:5432` and run `SELECT current_user, pg_is_in_recovery()`. Expect `postgres` and `false`. This single-node configuration stores data locally and has no configured backup.
 
 Open [production pgAdmin](https://pgadmin.kortexa.eu) using the production pgAdmin email and password. Select **Servers > kortexa-pg** and enter the production database password.
+
+## Test Keycloak
+
+1. Before merging the rollout, manually create these entries in the test vault `kv-kortexa-test-a70f7e40`. Supply raw values and generate independent passwords.
+
+   | Secret name | Value |
+   | --- | --- |
+   | `keycloak-db-password` | Password for the dedicated PostgreSQL login `keycloak`. |
+   | `keycloak-bootstrap-admin-username` | Username for the temporary first administrator. |
+   | `keycloak-bootstrap-admin-password` | Password for that administrator. |
+
+2. Point `keycloak-test.kortexa.eu` at the test HTTPS load balancer and confirm its certificate covers the hostname. Use the existing TLS termination and Traefik routing configuration.
+3. After Flux reads the change from main, check `flux get kustomizations` on the test server. Confirm `test-keycloak` is Ready and `kubectl -n cloud-native-pg rollout status deployment/keycloak` succeeds.
+4. Fetch `https://keycloak-test.kortexa.eu/realms/master/.well-known/openid-configuration` over trusted HTTPS. Verify its issuer is exactly `https://keycloak-test.kortexa.eu/realms/master`. Sign in at `https://keycloak-test.kortexa.eu/admin/`, create and verify a permanent administrator, then remove the temporary account. Changing the bootstrap password in the vault does not rotate an existing account.
+5. For database password rotation, update the vault entry, wait for the ExternalSecret to refresh and the CloudNativePG role to reconcile, then restart the Keycloak deployment and repeat the discovery and sign-in checks.
