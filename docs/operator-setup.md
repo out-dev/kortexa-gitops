@@ -103,3 +103,9 @@ On each cluster context, run `kubectl -n default get secretstore,externalsecret`
 4. Open [test pgAdmin](https://pgadmin-test.kortexa.eu), sign in with the web account, select **Servers → kortexa-pg**, and enter the database password when prompted. Use the Query Tool on the maintenance database to run `SELECT current_user` and `SELECT datname FROM pg_database ORDER BY datname`. Expect `postgres` as the user and exactly `postgres`, `template0`, and `template1` on first install. Application databases and migrations are added by later releases.
 5. Before handing over an empty test server, verify a disposable committed table and row survive replacement of the primary pod, then drop the table. Verify pgAdmin retains its login and server registration after restarting its deployment. Each workload uses its own node-local volume. Loss of the server can lose both volumes.
 6. External Secrets refreshes the database credentials every 15 minutes. For pgAdmin, the container reads its bootstrap login on first initialization. Rotate an existing web account through pgAdmin and coordinate its vault entry separately.
+
+## Production PostgreSQL
+
+Flux installs the operator and waits for the production vault credential sync before creating `kortexa-pg` in `cloud-native-pg`. Set `postgres-admin-username` to `postgres` in the production vault. Both credential references use `kortexa-pg-superuser` and its synced `postgres-admin-password`.
+
+Verify that the production Flux Kustomizations for the operator, store, credentials and database are ready. Check that the cluster has one ready primary and the 10 GiB local-path claim is bound. From inside production, verify password authentication to `kortexa-pg-rw.cloud-native-pg.svc:5432` and run `SELECT current_user, pg_is_in_recovery()`. Expect `postgres` and `false`. This single-node configuration stores data locally and has no configured backup.
