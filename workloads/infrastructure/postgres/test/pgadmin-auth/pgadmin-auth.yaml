@@ -15,8 +15,8 @@ spec:
       engineVersion: v2
       type: Opaque
       data:
-        email: '{{ if empty .email }}{{ fail "Missing pgAdmin login email" }}{{ end }}{{ .email }}'
-        password: '{{ if empty .password }}{{ fail "Missing password" }}{{ end }}{{ .password }}'
+        email: '{{ .email }}'
+        password: '{{ .password }}'
   data:
     - secretKey: email
       remoteRef:
