@@ -1,0 +1,15 @@
+apiVersion: external-secrets.io/v1
+kind: ClusterSecretStore
+metadata:
+  name: production-postgres-vault
+spec:
+  conditions:
+    - namespaces:
+        - cloud-native-pg
+  provider:
+    azurekv:
+      authType: WorkloadIdentity
+      vaultUrl: https://kv-kortexa-prod-55d4dc4b.vault.azure.net
+      serviceAccountRef:
+        name: azure-reader
+        namespace: default
