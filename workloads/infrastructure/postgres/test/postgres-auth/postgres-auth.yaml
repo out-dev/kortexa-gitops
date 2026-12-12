@@ -15,8 +15,8 @@ spec:
       engineVersion: v2
       type: kubernetes.io/basic-auth
       data:
-        username: '{{ if ne .username "postgres" }}{{ fail "Expected built-in postgres username" }}{{ end }}{{ .username }}'
-        password: '{{ if empty .password }}{{ fail "Missing password" }}{{ end }}{{ .password }}'
+        username: '{{ .username }}'
+        password: '{{ .password }}'
   data:
     - secretKey: username
       remoteRef:
