@@ -1,6 +1,7 @@
 apiVersion: postgresql.cnpg.io/v1
 kind: Database
 metadata:
+  namespace: cloud-native-pg
   name: keycloak
   annotations:
     kustomize.toolkit.fluxcd.io/prune: disabled

@@ -123,6 +123,7 @@ Open [production pgAdmin](https://pgadmin.kortexa.eu) using the production pgAdm
    | `keycloak-bootstrap-admin-password` | Password for that administrator. |
 
 2. Point `keycloak-test.kortexa.eu` at the test HTTPS load balancer and confirm its certificate covers the hostname. Use the existing TLS termination and Traefik routing configuration.
-3. After Flux reads the change from main, check `flux get kustomizations` on the test server. Confirm `test-keycloak` is Ready and `kubectl -n cloud-native-pg rollout status deployment/keycloak` succeeds.
+3. After Flux reads the change from main, check `flux get kustomizations` on the test server. Confirm `test-keycloak` is Ready and `kubectl -n keycloak rollout status deployment/keycloak` succeeds.
 4. Fetch `https://keycloak-test.kortexa.eu/realms/master/.well-known/openid-configuration` over trusted HTTPS. Verify its issuer is exactly `https://keycloak-test.kortexa.eu/realms/master`. Sign in at `https://keycloak-test.kortexa.eu/admin/`, create and verify a permanent administrator, then remove the temporary account. Changing the bootstrap password in the vault does not rotate an existing account.
-5. For database password rotation, update the vault entry, wait for the ExternalSecret to refresh and the CloudNativePG role to reconcile, then restart the Keycloak deployment and repeat the discovery and sign-in checks.
+5. After a namespace move, confirm the previous Keycloak Deployment, Service, Ingress and admin ExternalSecret have been pruned from cloud-native-pg. Verify an existing account can still sign in. The CloudNativePG Database resource and the role password Secret stay in cloud-native-pg. The application reads its own copy of the credentials in the keycloak namespace.
+6. For database password rotation, update the vault entry, wait for the ExternalSecret to refresh and the CloudNativePG role to reconcile, then restart the Keycloak deployment and repeat the discovery and sign-in checks.

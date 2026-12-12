@@ -1,6 +1,7 @@
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
+  namespace: keycloak
   name: keycloak-admin
 spec:
   refreshInterval: 15m
