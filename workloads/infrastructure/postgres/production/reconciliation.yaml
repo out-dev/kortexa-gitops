@@ -52,6 +52,24 @@ spec:
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
+  name: production-pg-pgadmin-auth
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 30s
+  timeout: 5m
+  dependsOn:
+    - name: production-pg-store
+  path: ./workloads/infrastructure/postgres/production/pgadmin-auth
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  prune: true
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
   name: production-pg-database
   namespace: flux-system
 spec:
@@ -62,6 +80,24 @@ spec:
     - name: production-pg-postgres-auth
     - name: production-pg-operator
   path: ./workloads/infrastructure/postgres/production/database
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  prune: true
+  wait: true
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: production-pg-pgadmin
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 30s
+  timeout: 5m
+  dependsOn:
+    - name: production-pg-pgadmin-auth
+  path: ./workloads/infrastructure/postgres/production/pgadmin
   sourceRef:
     kind: GitRepository
     name: flux-system
