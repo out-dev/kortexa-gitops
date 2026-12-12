@@ -109,3 +109,5 @@ On each cluster context, run `kubectl -n default get secretstore,externalsecret`
 Flux installs the operator and waits for the production vault credential sync before creating `kortexa-pg` in `cloud-native-pg`. Set `postgres-admin-username` to `postgres` in the production vault. Both credential references use `kortexa-pg-superuser` and its synced `postgres-admin-password`.
 
 Verify that the production Flux Kustomizations for the operator, store, credentials and database are ready. Check that the cluster has one ready primary and the 10 GiB local-path claim is bound. From inside production, verify password authentication to `kortexa-pg-rw.cloud-native-pg.svc:5432` and run `SELECT current_user, pg_is_in_recovery()`. Expect `postgres` and `false`. This single-node configuration stores data locally and has no configured backup.
+
+Open [production pgAdmin](https://pgadmin.kortexa.eu) using the production pgAdmin email and password. Select **Servers > kortexa-pg** and enter the production database password.

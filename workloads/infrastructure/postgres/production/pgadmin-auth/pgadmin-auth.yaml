@@ -1,0 +1,26 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pgadmin-login
+  namespace: cloud-native-pg
+spec:
+  refreshInterval: 15m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: production-postgres-vault
+  target:
+    name: pgadmin-login
+    creationPolicy: Owner
+    template:
+      engineVersion: v2
+      type: Opaque
+      data:
+        email: '{{ .email }}'
+        password: '{{ .password }}'
+  data:
+    - secretKey: email
+      remoteRef:
+        key: pgadmin-admin-email
+    - secretKey: password
+      remoteRef:
+        key: pgadmin-admin-password
