@@ -14,6 +14,9 @@ spec:
     template:
       engineVersion: v2
       type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
       data:
         username: '{{ .username }}'
         password: '{{ .password }}'

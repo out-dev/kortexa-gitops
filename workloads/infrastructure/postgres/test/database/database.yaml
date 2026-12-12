@@ -12,6 +12,8 @@ spec:
     initdb:
       database: postgres
       owner: postgres
+      secret:
+        name: kortexa-pg-superuser
   enableSuperuserAccess: true
   superuserSecret:
     name: kortexa-pg-superuser
