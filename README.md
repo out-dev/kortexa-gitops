@@ -18,6 +18,6 @@ uv run --project setup-cli --locked kortexa-gitops-setup --help
 
 See the [local runner guide](local-runner/README.md) to register and operate `kortexa-gitops-runner` for `out-dev/kortexa-gitops`.
 
-## Test Keycloak
+## Keycloak
 
-Before merging the test rollout, create the three Key Vault entries and prepare DNS and TLS as described in [operator setup](docs/operator-setup.md#test-keycloak). Flux synchronizes the database password, configures the dedicated PostgreSQL login, then reconciles the Keycloak database and application. Keycloak runs in the keycloak namespace and applies its own schema migrations to its database in the existing PostgreSQL cluster.
+After PostgreSQL is ready, verify the vault entries, DNS and TLS for [test](docs/operator-setup.md#test-keycloak) or [production](docs/operator-setup.md#production-keycloak) before merging the rollout. Flux synchronizes the database password, configures the dedicated PostgreSQL login, then reconciles the Keycloak database and application. Keycloak runs in the keycloak namespace and applies its own schema migrations to its database in the existing PostgreSQL cluster.

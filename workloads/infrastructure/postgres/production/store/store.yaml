@@ -6,6 +6,7 @@ spec:
   conditions:
     - namespaces:
         - cloud-native-pg
+        - keycloak
   provider:
     azurekv:
       authType: WorkloadIdentity

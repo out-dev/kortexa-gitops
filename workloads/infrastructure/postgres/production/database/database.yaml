@@ -20,3 +20,10 @@ spec:
   storage:
     storageClass: local-path
     size: 10Gi
+  managed:
+    roles:
+      - name: keycloak
+        ensure: present
+        login: true
+        passwordSecret:
+          name: keycloak-db
