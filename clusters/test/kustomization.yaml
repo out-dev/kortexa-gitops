@@ -7,3 +7,4 @@ resources:
   - ../../workloads/infrastructure/external-secrets/test
   - ../../workloads/infrastructure/postgres/test
   - keycloak.yaml
+  - bellagil-homepage.yaml
