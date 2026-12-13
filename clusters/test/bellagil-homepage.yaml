@@ -1,0 +1,15 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: test-bellagil-homepage
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 30s
+  timeout: 5m
+  path: ./workloads/apps/bellagil-homepage/test
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  prune: true
+  wait: true

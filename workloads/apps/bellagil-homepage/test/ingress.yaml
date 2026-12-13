@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: bellagil-homepage
+spec:
+  selector:
+    app: bellagil-homepage
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: bellagil-homepage
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: home.bellagil.eu
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: bellagil-homepage
+                port:
+                  name: http

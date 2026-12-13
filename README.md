@@ -21,3 +21,7 @@ See the [local runner guide](local-runner/README.md) to register and operate `ko
 ## Keycloak
 
 After PostgreSQL is ready, verify the vault entries, DNS and TLS for [test](docs/operator-setup.md#test-keycloak) or [production](docs/operator-setup.md#production-keycloak) before merging the rollout. Flux synchronizes the database password, configures the dedicated PostgreSQL login, then reconciles the Keycloak database and application. Keycloak runs in the keycloak namespace and applies its own schema migrations to its database in the existing PostgreSQL cluster.
+
+## Bella Gil homepage (test only)
+
+Before merging a release, preload its private Linux AMD64 image on the test node and check the [operator steps](docs/operator-setup.md#bella-gil-homepage-test). Flux reconciles the test deployment at https://home.bellagil.eu/.
