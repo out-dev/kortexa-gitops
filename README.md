@@ -24,4 +24,4 @@ After PostgreSQL is ready, verify the vault entries, DNS and TLS for [test](docs
 
 ## Bella Gil homepage (test only)
 
-Before merging a release, preload its private Linux AMD64 image on the test node and check the [operator steps](docs/operator-setup.md#bella-gil-homepage-test). Flux reconciles the test deployment at https://home.bellagil.eu/.
+Before merging a release, preload its private Linux ARM64 image on the test node and check the [operator steps](docs/operator-setup.md#bella-gil-homepage-test). Flux reconciles the test deployment at https://home-test.bellagil.eu/.
