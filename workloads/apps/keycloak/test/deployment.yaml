@@ -37,7 +37,7 @@ spec:
               memory: 1500Mi
           env:
             - name: KC_HOSTNAME
-              value: https://keycloak-test.kortexa.eu
+              value: https://iam-test.kortexa.eu
             - name: KC_HTTP_ENABLED
               value: "true"
             - name: KC_PROXY_HEADERS
