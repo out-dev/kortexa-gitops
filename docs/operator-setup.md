@@ -122,18 +122,18 @@ Open [production pgAdmin](https://pgadmin.kortexa.eu) using the production pgAdm
    | `keycloak-bootstrap-admin-username` | Username for the temporary first administrator. |
    | `keycloak-bootstrap-admin-password` | Password for that administrator. |
 
-2. Point `keycloak-test.kortexa.eu` at the test HTTPS load balancer and confirm its certificate covers the hostname. Use the existing TLS termination and Traefik routing configuration.
+2. Point `iam-test.kortexa.eu` at the test HTTPS load balancer and confirm its certificate covers the hostname. Use the existing TLS termination and Traefik routing configuration.
 3. After Flux reads the change from main, check `flux get kustomizations` on the test server. Confirm `test-keycloak` is Ready and `kubectl -n keycloak rollout status deployment/keycloak` succeeds.
-4. Fetch `https://keycloak-test.kortexa.eu/realms/master/.well-known/openid-configuration` over trusted HTTPS. Verify its issuer is exactly `https://keycloak-test.kortexa.eu/realms/master`. Sign in at `https://keycloak-test.kortexa.eu/admin/`, create and verify a permanent administrator, then remove the temporary account. Changing the bootstrap password in the vault does not rotate an existing account.
+4. Fetch `https://iam-test.kortexa.eu/realms/master/.well-known/openid-configuration` over trusted HTTPS. Verify its issuer is exactly `https://iam-test.kortexa.eu/realms/master`. Sign in at `https://iam-test.kortexa.eu/admin/`, create and verify a permanent administrator, then remove the temporary account. Changing the bootstrap password in the vault does not rotate an existing account.
 5. After a namespace move, confirm the previous Keycloak Deployment, Service, Ingress and admin ExternalSecret have been pruned from cloud-native-pg. Verify an existing account can still sign in. The CloudNativePG Database resource and the role password Secret stay in cloud-native-pg. The application reads its own copy of the credentials in the keycloak namespace.
 6. For database password rotation, update the vault entry, wait for the ExternalSecret to refresh and the CloudNativePG role to reconcile, then restart the Keycloak deployment and repeat the discovery and sign-in checks.
 
 ## Production Keycloak
 
 1. Confirm production PostgreSQL is Ready. Use the production mapping in `kortexa-config` to provision `keycloak-db-password`, `keycloak-bootstrap-admin-username` and `keycloak-bootstrap-admin-password` in `kv-kortexa-prod-55d4dc4b`. Use independent production credentials.
-2. Verify that `keycloak.kortexa.eu` points to the production HTTPS load balancer and its certificate covers the hostname. Schedule downtime for upgrades because the single replica uses Recreate. Verify a recoverable database backup before schema upgrades.
+2. Verify that `iam.kortexa.eu` points to the production HTTPS load balancer and its certificate covers the hostname. Schedule downtime for upgrades because the single replica uses Recreate. Verify a recoverable database backup before schema upgrades.
 3. After merging to main, run `flux get kustomizations` on production. Check that `production-pg-postgres-auth`, `production-pg-database` and `production-keycloak` are Ready at the new revision. Confirm `kubectl -n keycloak rollout status deployment/keycloak` succeeds.
-4. Verify that `https://keycloak.kortexa.eu/realms/master/.well-known/openid-configuration` returns the issuer `https://keycloak.kortexa.eu/realms/master`. Sign in at `https://keycloak.kortexa.eu/admin/`, create and verify a permanent administrator, then delete the temporary account. Bootstrap credentials only initialize the account.
+4. Verify that `https://iam.kortexa.eu/realms/master/.well-known/openid-configuration` returns the issuer `https://iam.kortexa.eu/realms/master`. Sign in at `https://iam.kortexa.eu/admin/`, create and verify a permanent administrator, then delete the temporary account. Bootstrap credentials only initialize the account.
 5. For database password rotation, wait for both `keycloak-db` ExternalSecrets in `cloud-native-pg` and `keycloak` to sync and the PostgreSQL role to reconcile before restarting Keycloak. Repeat the issuer and login checks.
 
 ## Bella Gil homepage (test)

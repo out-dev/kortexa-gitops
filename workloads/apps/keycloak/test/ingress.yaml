@@ -18,7 +18,7 @@ metadata:
 spec:
   ingressClassName: traefik
   rules:
-    - host: keycloak-test.kortexa.eu
+    - host: iam-test.kortexa.eu
       http:
         paths:
           - path: /
