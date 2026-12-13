@@ -17,7 +17,7 @@ metadata:
 spec:
   ingressClassName: traefik
   rules:
-    - host: home.bellagil.eu
+    - host: home-test.bellagil.eu
       http:
         paths:
           - path: /

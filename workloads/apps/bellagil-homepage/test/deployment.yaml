@@ -22,7 +22,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: homepage
-          image: ghcr.io/out-dev/bellagil-applications/bellagil-homepage@sha256:22026e9b1ea37444be8947eb3d534f76a3c36df786ac0c9788422afa4ede1fd2
+          image: ghcr.io/out-dev/bellagil-applications/bellagil-homepage@sha256:fabd7ad170871e0556fec0ea23cdaed2e828e54628716434c6501f44ccf59149
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false
