@@ -136,9 +136,43 @@ Open [production pgAdmin](https://pgadmin.kortexa.eu) using the production pgAdm
 4. Verify that `https://iam.kortexa.eu/realms/master/.well-known/openid-configuration` returns the issuer `https://iam.kortexa.eu/realms/master`. Sign in at `https://iam.kortexa.eu/admin/`, create and verify a permanent administrator, then delete the temporary account. Bootstrap credentials only initialize the account.
 5. For database password rotation, wait for both `keycloak-db` ExternalSecrets in `cloud-native-pg` and `keycloak` to sync and the PostgreSQL role to reconcile before restarting Keycloak. Repeat the issuer and login checks.
 
-## Bella Gil homepage (test)
+## Kortexa CMS
 
-1. Check the node architecture with `kubectl get nodes -L kubernetes.io/arch`. Select the Linux ARM64 manifest digest from the published private GHCR image. Set that digest in `workloads/apps/bellagil-homepage/test/deployment.yaml`. The current release comes from Bellagil commit `c1d3601febeb69e3247720f31a2a8c1fcd78dd72`.
-2. The single test node relies on a preloaded image. Before each release, after cache eviction or when replacing the node, pull the pinned manifest on a GHCR-authenticated workstation. Tag the Linux ARM64 image locally and export it with `docker save --platform=linux/arm64` and import it through the verified test SSH connection using `sudo -n k3s ctr images import --digests -`. Use `sudo -n k3s ctr images tag <imported-tag> <image>@<digest>` to register the exact digest reference if missing. Confirm `sudo -n k3s crictl inspecti` resolves the full image name with its digest. Keep registry credentials off the node.
-3. Keep the Bellagil wildcard certificate alongside the Kortexa certificate on the test HTTPS listener. Check both after load balancer changes. Traefik routes HTTP from the listener to the service on port 80 and Nginx on 8080.
-4. After merge, check `kubectl -n flux-system get kustomization test-bellagil-homepage` and `kubectl -n bellagil-homepage rollout status deployment/bellagil-homepage` on test. Verify TLS and routing before DNS cutover with `curl --fail --resolve home-test.bellagil.eu:443:157.90.253.252 https://home-test.bellagil.eu/`. Point only the home-test record at the test load balancer and repeat without the override.
+Follow these steps for test first, then production. All changes to the chosen stage go through GitOps main. Leave the other stage untouched. Flux reconciles each cluster independently.
+
+| Stage | Host | Vault |
+| --- | --- | --- |
+| test | cms-test.kortexa.eu | kv-kortexa-test-a70f7e40 |
+| production | cms.kortexa.eu | kv-kortexa-prod-55d4dc4b |
+
+### Prepare credentials and storage
+
+1. Publish the [CMS image](https://github.com/out-dev/kortexa-cms/blob/main/docs/deployment.md) and retain the verified index digest. Check node architecture, local-path capacity for the 10 GiB claim, the existing database volume and backups. Verify the trusted Traefik source range for CMS_PROXY_NETWORK. The base assumes the K3s pod network 10.42.0.0/16. Confirm HTTPS forwarding and restrict proxy trust to the ingress path.
+2. In kortexa-config, set KORTEXA_CMS_DB_PASSWORD in the selected vault environment. Set GHCR_RW_USERNAME and GHCR_RW_TOKEN once under repository Actions secrets. Avoid same-name environment overrides. Pulls require only read:packages and package read access. Sync each vault separately after rotation. Verify kortexa-cms-db-password, ghcr-rw-username and ghcr-rw-token without printing values.
+3. In workloads/infrastructure/postgres/<stage>, uncomment the components blocks in the store, postgres-auth and database kustomizations. Render all three before merge. The patches allow the CMS namespace to use the store, synchronize the login password and append the kortexa_cms role alongside Keycloak. Restrict permission to create ExternalSecrets in this namespace because the store reads the shared vault.
+4. After merge check that the stage's pg-store, pg-postgres-auth and pg-database Flux objects are Ready. Confirm the login exists. Resolve any missing secret before continuing.
+
+### Install privately
+
+1. In workloads/apps/kortexa-cms/<stage>/kustomization.yaml replace the entire newTag line with `digest: sha256:<64 hex digits>`. Leave the public component commented. Enable the kortexa-cms.yaml entry in the chosen cluster root. Render the workload and cluster root. Verify the image uses the digest and the workload contains no Ingress.
+2. Merge and wait for Flux. Check the retained CloudNativePG Database, both app ExternalSecrets, the PVC and the pod. Verify the running node pulled the selected platform from the private index. Use an authenticated workstation with the correct cluster context.
+
+```bash
+# Confirm the current cluster before accessing the installation.
+kubectl config current-context
+# Check database provisioning.
+kubectl -n cloud-native-pg get database kortexa-cms
+# Check synchronized secrets, storage and readiness without showing values.
+kubectl -n kortexa-cms get externalsecret,pvc,pod,service
+# Bind setup to loopback only.
+kubectl -n kortexa-cms port-forward --address 127.0.0.1 service/kortexa-cms 5080:80
+```
+
+3. Open http://127.0.0.1:5080/. PostgreSQL must be preset. Stop if the wizard offers a database choice. Select a recipe, create the administrator and save credentials in a password manager. Set the site's canonical base URL to the stage's HTTPS address. Confirm /Admin login and a media upload. Blank requires creating a home page.
+4. Stop forwarding and restart the pod. Verify site and upload persistence through a new private port forward. If setup reappears, keep ingress disabled and investigate storage.
+
+### Publish and upgrade
+
+Point the stage hostname at the existing HTTPS load balancer and verify certificate coverage. Uncomment the public component in the application overlay. It adds ingress and requires an initialized tenant on startup. Render again, merge and verify the Flux object, HTTPS redirects, site content, admin login, media and both health endpoints. Confirm the setup wizard is inaccessible. Never expose an uninitialized site.
+
+Use the same tested digest in production. For later releases change only the digest. Allow for downtime during Recreate. Back up PostgreSQL and App_Data together before migration. Follow the [recovery guide](https://github.com/out-dev/kortexa-cms/blob/main/docs/operations.md) if rollback requires restoring state. The namespace, database and PVC are protected from Flux pruning. A node failure still requires off-node backups.

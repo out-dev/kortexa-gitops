@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: kortexa-cms
+  namespace: kortexa-cms
+spec:
+  selector:
+    app: kortexa-cms
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

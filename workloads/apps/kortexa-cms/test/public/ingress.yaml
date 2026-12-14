@@ -1,0 +1,18 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: kortexa-cms
+  namespace: kortexa-cms
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: cms-test.kortexa.eu
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: kortexa-cms
+                port:
+                  name: http
