@@ -154,7 +154,7 @@ Follow these steps for test first, then production. All changes to the chosen st
 
 ### Install privately
 
-1. In workloads/apps/kortexa-cms/<stage>/kustomization.yaml replace the entire newTag line with `digest: sha256:<64 hex digits>`. Leave the public component commented. Enable the kortexa-cms.yaml entry in the chosen cluster root. Render the workload and cluster root. Verify the image uses the digest and the workload contains no Ingress.
+1. In workloads/apps/kortexa-cms/<stage>/kustomization.yaml verify the pinned `digest: sha256:<64 hex digits>` matches the published index. Leave the public component commented. Enable the kortexa-cms.yaml entry in the chosen cluster root. Render the workload and cluster root. Verify the image uses the digest and the workload contains no Ingress.
 2. Merge and wait for Flux. Check the retained CloudNativePG Database, both app ExternalSecrets, the PVC and the pod. Verify the running node pulled the selected platform from the private index. Use an authenticated workstation with the correct cluster context.
 
 ```bash
