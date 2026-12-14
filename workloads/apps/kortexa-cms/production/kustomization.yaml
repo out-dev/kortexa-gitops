@@ -6,6 +6,5 @@ resources:
 images:
   - name: ghcr.io/out-dev/kortexa-cms
     digest: sha256:2634a422f84f5e10cfb5408433e56773f56793002808206f4a06938cf7cec591
-# For initial installation use ./bootstrap, then replace it with ./public.
-# components:
-#   - ./bootstrap
+components:
+  - ./bootstrap
