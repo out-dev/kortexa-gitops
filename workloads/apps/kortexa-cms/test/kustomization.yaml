@@ -5,8 +5,7 @@ resources:
   - external-secrets.yaml
 images:
   - name: ghcr.io/out-dev/kortexa-cms
-    # Replace newTag with digest from the verified publication.
-    newTag: unreleased
+    digest: sha256:36bbca715534e2102170b169b52dfd14b72c9209d9757159b4fa7447d7747a38
 # Enable only after private setup.
 # components:
 #   - ./public

@@ -4,6 +4,5 @@ resources:
   - postgres-auth.yaml
   - keycloak-db.yaml
 
-# Enable after syncing CMS credentials.
-# components:
-#   - ./cms
+components:
+  - ./cms
