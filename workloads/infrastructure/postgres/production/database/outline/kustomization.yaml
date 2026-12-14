@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - target:
+      kind: Cluster
+      name: kortexa-pg
+    patch: |-
+      - op: add
+        path: /spec/managed/roles/-
+        value:
+          name: outline
+          ensure: present
+          login: true
+          passwordSecret:
+            name: outline-db

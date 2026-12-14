@@ -176,3 +176,44 @@ If Default is not Running, keep ingress disabled, investigate the deployment and
 After setup, verify DNS and HTTPS certificate coverage. Replace ./bootstrap with ./public in a separate release. The public component guards against missing tenant state and enables Traefik. Flux prunes the temporary administrator ExternalSecret and its owned Secret. Verify the replacement pod, absence of cms-bootstrap, HTTPS /Admin login, both health endpoints and media persistence. Configure the canonical HTTPS URL in Orchard. Use Orchard account management for password changes. Keep only ./public for upgrades.
 
 Use the same tested digest in production. For later releases change only the digest. Allow for downtime during Recreate. Back up PostgreSQL and App_Data together before migration. Follow the [recovery guide](https://github.com/out-dev/kortexa-cms/blob/main/docs/operations.md) if rollback requires restoring state. The namespace, database and PVC are protected from Flux pruning. A node failure still requires off-node backups.
+
+## Outline
+
+Both cluster roots enable Outline. Prepare both stages before merging to `main`. For staged rollout, merge the test root and test PostgreSQL components with the shared application first, verify test, then merge the production root and production components. A missing database password can block the shared PostgreSQL credentials reconciliation.
+
+| Stage | Site | Keycloak issuer | GitHub environment in kortexa-config |
+| --- | --- | --- | --- |
+| Test | https://outline-test.kortexa.eu | https://iam-test.kortexa.eu/realms/kortexa | `kv-kortexa-test-a70f7e40` |
+| Production | https://outline.kortexa.eu | https://iam.kortexa.eu/realms/kortexa | `kv-kortexa-prod-55d4dc4b` |
+
+1. Point each hostname to its stage's HTTPS load balancer. Verify certificates, HTTP redirects and WebSocket forwarding to Traefik. Restrict direct HTTP access to the load balancer because the middleware sets the forwarded protocol to HTTPS.
+2. Create or select the `kortexa` realm in each Keycloak installation. If using another realm, update `OIDC_ISSUER_URL` in the corresponding Outline overlay. Verify discovery at the issuer's `/.well-known/openid-configuration` from the cluster. Add a confidential OpenID Connect client named `outline` with client authentication and standard flow enabled. Allow only the matching redirect URI, `https://outline-test.kortexa.eu/auth/oidc.callback` or `https://outline.kortexa.eu/auth/oidc.callback`. Provide profile and verified email claims. Restrict access to the intended administrator until workspace setup is complete.
+3. Configure the following GitHub environment secrets separately for each vault. Merge the mappings in kortexa-config and run **Run - Sync Azure Key Vault secrets** for each environment. Verify all four keys exist without printing their values.
+
+| GitHub secret | Azure Key Vault key | Source |
+| --- | --- | --- |
+| `OUTLINE_DB_PASSWORD` | `outline-db-password` | New random PostgreSQL password |
+| `OUTLINE_SECRET_KEY` | `outline-secret-key` | Stable 32-byte encryption key encoded as 64 hex characters |
+| `OUTLINE_UTILS_SECRET` | `outline-utils-secret` | Independent random key |
+| `OUTLINE_OIDC_CLIENT_SECRET` | `outline-oidc-client-secret` | Client secret from Keycloak |
+
+Run `openssl rand -hex 32` independently for each of the first three values per stage. Preserve the encryption key securely for recovery. Losing or replacing it can make encrypted data unreadable. Redis listens only on pod loopback. No separate Redis password or SMTP credentials are required for this sign-in setup. Email delivery is unconfigured.
+
+### Verify Outline
+
+Check available node capacity for the 10 GiB upload claim, 1 GiB Redis claim and growth in the shared PostgreSQL volume. Render both roots and app overlays with `kubectl kustomize`. After merging, check the selected cluster context and run these checks for each stage.
+
+```bash
+# Select test first and repeat with production in its own cluster context.
+stage=test
+# Confirm Flux applied the intended revision and all dependencies are ready.
+kubectl -n flux-system get kustomizations "${stage}-pg-database" "${stage}-keycloak" "${stage}-outline"
+# Check the role credentials and database reconciliation.
+kubectl -n cloud-native-pg get externalsecret/outline-db database/outline
+# Confirm secret sync, both bound claims, both ready containers and the ingress.
+kubectl -n outline get externalsecret,pvc,pod,service,ingress
+```
+
+Check that `/_health` returns HTTP 200 and `OK` over the public HTTPS hostname. Sign in with the intended Keycloak administrator for the workspace, confirm administrator access, then allow the intended users. Verify collaborative editing in two sessions and reopen a document with an attachment after a controlled restart.
+
+Keep one replica with Recreate updates. Plan downtime for upgrades and restart the deployment after credential changes have synchronized. Before migrations, back up PostgreSQL and uploads together off-node, preserve Redis queue data and test recovery with the original keys. Flux prune protection on the namespace, database and claims does not protect against node loss.

@@ -1,0 +1,13 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: outline
+  namespace: cloud-native-pg
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  name: outline
+  owner: outline
+  databaseReclaimPolicy: retain
+  cluster:
+    name: kortexa-pg
