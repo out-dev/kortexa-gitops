@@ -12,6 +12,12 @@ patches:
         value:
           name: CMS_AUTO_SETUP
           value: "true"
+      # Preserve the unprefixed tables left by the incomplete first installation.
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: OrchardCore__Default__OrchardCore_AutoSetup__Tenants__0__DatabaseTablePrefix
+          value: Kortexa
       - op: add
         path: /spec/template/spec/containers/0/envFrom
         value:

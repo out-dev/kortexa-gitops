@@ -154,7 +154,7 @@ Follow these steps for test first, then production. All changes to the chosen st
 
 ### Install privately with AutoSetup
 
-1. Set KORTEXA_CMS_ADMIN_USERNAME, KORTEXA_CMS_ADMIN_EMAIL and KORTEXA_CMS_ADMIN_PASSWORD in the chosen vault environment of kortexa-config. Run vault sync for that stage before starting. Never commit credentials.
+1. Set KORTEXA_CMS_ADMIN_USERNAME, KORTEXA_CMS_ADMIN_EMAIL and KORTEXA_CMS_ADMIN_PASSWORD in the chosen vault environment of kortexa-config. Use a strong password with uppercase and lowercase letters, digits and symbols. Run vault sync for that stage before starting. Never commit credentials.
 2. In workloads/apps/kortexa-cms/<stage>/kustomization.yaml pin the published index digest and select only the ./bootstrap component for a new Default tenant. Enable the kortexa-cms.yaml entry in the cluster root. Render both paths and confirm there is no CMS Ingress. Merge and wait for Flux.
 3. The startup probe requests /Admin to trigger Orchard AutoSetup. The Blank recipe installs Kortexa CMS in PostgreSQL for Default only. Confirm successful provisioning, then check /Admin redirects to login. The root can return 404 until a homepage is published.
 
@@ -169,7 +169,7 @@ kubectl -n kortexa-cms get externalsecret,pvc,pod,service
 kubectl -n kortexa-cms exec deployment/kortexa-cms -- cat App_Data/tenants.json
 ```
 
-If Default is not Running, keep ingress disabled, investigate the deployment and check the vault mappings. Never wipe an existing volume or database to rerun setup.
+If Default is not Running, keep ingress disabled, investigate the deployment and check the vault mappings. Never wipe an existing volume or database to rerun setup. The test bootstrap uses the Kortexa table prefix to preserve partial tables from the original failed installation. Orchard persists this prefix in the tenant settings after setup.
 
 ### Publish and upgrade
 
