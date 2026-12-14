@@ -152,27 +152,27 @@ Follow these steps for test first, then production. All changes to the chosen st
 3. In workloads/infrastructure/postgres/<stage>, uncomment the components blocks in the store, postgres-auth and database kustomizations. Render all three before merge. The patches allow the CMS namespace to use the store, synchronize the login password and append the kortexa_cms role alongside Keycloak. Restrict permission to create ExternalSecrets in this namespace because the store reads the shared vault.
 4. After merge check that the stage's pg-store, pg-postgres-auth and pg-database Flux objects are Ready. Confirm the login exists. Resolve any missing secret before continuing.
 
-### Install privately
+### Install privately with AutoSetup
 
-1. In workloads/apps/kortexa-cms/<stage>/kustomization.yaml verify the pinned `digest: sha256:<64 hex digits>` matches the published index. Leave the public component commented. Enable the kortexa-cms.yaml entry in the chosen cluster root. Render the workload and cluster root. Verify the image uses the digest and the workload contains no Ingress.
-2. Merge and wait for Flux. Check the retained CloudNativePG Database, both app ExternalSecrets, the PVC and the pod. Verify the running node pulled the selected platform from the private index. Use an authenticated workstation with the correct cluster context.
+1. Set KORTEXA_CMS_ADMIN_USERNAME, KORTEXA_CMS_ADMIN_EMAIL and KORTEXA_CMS_ADMIN_PASSWORD in the chosen vault environment of kortexa-config. Run vault sync for that stage before starting. Never commit credentials.
+2. In workloads/apps/kortexa-cms/<stage>/kustomization.yaml pin the published index digest and select only the ./bootstrap component for a new Default tenant. Enable the kortexa-cms.yaml entry in the cluster root. Render both paths and confirm there is no CMS Ingress. Merge and wait for Flux.
+3. The startup probe requests /Admin to trigger Orchard AutoSetup. The Blank recipe installs Kortexa CMS in PostgreSQL for Default only. Confirm successful provisioning, then check /Admin redirects to login. The root can return 404 until a homepage is published.
 
 ```bash
 # Confirm the current cluster before accessing the installation.
 kubectl config current-context
-# Check database provisioning.
+# Check database provisioning and storage.
 kubectl -n cloud-native-pg get database kortexa-cms
-# Check synchronized secrets, storage and readiness without showing values.
+# Check readiness without revealing secret values.
 kubectl -n kortexa-cms get externalsecret,pvc,pod,service
-# Bind setup to loopback only.
-kubectl -n kortexa-cms port-forward --address 127.0.0.1 service/kortexa-cms 5080:80
+# Check the tenant state before retiring the temporary credentials.
+kubectl -n kortexa-cms exec deployment/kortexa-cms -- cat App_Data/tenants.json
 ```
 
-3. Open http://127.0.0.1:5080/. PostgreSQL must be preset. Stop if the wizard offers a database choice. Select a recipe, create the administrator and save credentials in a password manager. Set the site's canonical base URL to the stage's HTTPS address. Confirm /Admin login and a media upload. Blank requires creating a home page.
-4. Stop forwarding and restart the pod. Verify site and upload persistence through a new private port forward. If setup reappears, keep ingress disabled and investigate storage.
+If Default is not Running, keep ingress disabled, investigate the deployment and check the vault mappings. Never wipe an existing volume or database to rerun setup.
 
 ### Publish and upgrade
 
-Point the stage hostname at the existing HTTPS load balancer and verify certificate coverage. Uncomment the public component in the application overlay. It adds ingress and requires an initialized tenant on startup. Render again, merge and verify the Flux object, HTTPS redirects, site content, admin login, media and both health endpoints. Confirm the setup wizard is inaccessible. Never expose an uninitialized site.
+After setup, verify DNS and HTTPS certificate coverage. Replace ./bootstrap with ./public in a separate release. The public component guards against missing tenant state and enables Traefik. Flux prunes the temporary administrator ExternalSecret and its owned Secret. Verify the replacement pod, absence of cms-bootstrap, HTTPS /Admin login, both health endpoints and media persistence. Configure the canonical HTTPS URL in Orchard. Use Orchard account management for password changes. Keep only ./public for upgrades.
 
 Use the same tested digest in production. For later releases change only the digest. Allow for downtime during Recreate. Back up PostgreSQL and App_Data together before migration. Follow the [recovery guide](https://github.com/out-dev/kortexa-cms/blob/main/docs/operations.md) if rollback requires restoring state. The namespace, database and PVC are protected from Flux pruning. A node failure still requires off-node backups.
