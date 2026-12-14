@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../base
+  - external-secrets.yaml
+images:
+  - name: ghcr.io/out-dev/kortexa-cms
+    # Replace newTag with digest from the verified publication.
+    newTag: unreleased
+# Enable only after private setup.
+# components:
+#   - ./public

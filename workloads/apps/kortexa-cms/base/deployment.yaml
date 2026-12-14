@@ -1,0 +1,77 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kortexa-cms
+  namespace: kortexa-cms
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: kortexa-cms
+  template:
+    metadata:
+      labels:
+        app: kortexa-cms
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: cms-registry
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654
+        runAsGroup: 1654
+        fsGroup: 1654
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: cms
+          image: ghcr.io/out-dev/kortexa-cms:unreleased
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: CMS_DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: kortexa-cms-db
+                  key: password
+            - name: CMS_PROXY_NETWORK
+              value: 10.42.0.0/16
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            timeoutSeconds: 4
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            timeoutSeconds: 3
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: data
+              mountPath: /app/App_Data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: kortexa-cms

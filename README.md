@@ -22,6 +22,6 @@ See the [local runner guide](local-runner/README.md) to register and operate `ko
 
 After PostgreSQL is ready, verify the vault entries, DNS and TLS for [test](docs/operator-setup.md#test-keycloak) or [production](docs/operator-setup.md#production-keycloak) before merging the rollout. Flux synchronizes the database password, configures the dedicated PostgreSQL login, then reconciles the Keycloak database and application. Keycloak runs in the keycloak namespace and applies its own schema migrations to its database in the existing PostgreSQL cluster.
 
-## Bella Gil homepage (test only)
+## Kortexa CMS
 
-Before merging a release, preload its private Linux ARM64 image on the test node and check the [operator steps](docs/operator-setup.md#bella-gil-homepage-test). Flux reconciles the test deployment at https://home-test.bellagil.eu/.
+Both stages are prepared and inactive. After PostgreSQL and External Secrets are ready, sync the CMS credentials, enable the database components, deploy the verified private image and complete [private setup](docs/operator-setup.md#kortexa-cms). Enable Traefik only after verification. Release test before production.
