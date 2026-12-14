@@ -19,7 +19,7 @@ metadata:
 spec:
   ingressClassName: traefik
   rules:
-    - host: outline-test.kortexa.eu
+    - host: knowledge-test.kortexa.eu
       http:
         paths:
           - path: /
