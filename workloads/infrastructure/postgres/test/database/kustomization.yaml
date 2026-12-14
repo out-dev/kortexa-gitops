@@ -3,6 +3,5 @@ kind: Kustomization
 resources:
   - database.yaml
 
-# Enable after syncing CMS credentials.
-# components:
-#   - ./cms
+components:
+  - ./cms
