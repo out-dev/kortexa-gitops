@@ -8,5 +8,5 @@ configMapGenerator:
   - name: outline-config
     namespace: outline
     literals:
-      - URL=https://knowledge-test.kortexa.eu
+      - URL=https://know-test.kortexa.eu
       - OIDC_ISSUER_URL=https://iam-test.kortexa.eu/realms/kortexa
