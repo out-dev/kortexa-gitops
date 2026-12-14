@@ -183,11 +183,11 @@ Both cluster roots enable Outline. Prepare both stages before merging to `main`.
 
 | Stage | Site | Keycloak issuer | GitHub environment in kortexa-config |
 | --- | --- | --- | --- |
-| Test | https://knowledge-test.kortexa.eu | https://iam-test.kortexa.eu/realms/kortexa | `kv-kortexa-test-a70f7e40` |
-| Production | https://knowledge.kortexa.eu | https://iam.kortexa.eu/realms/kortexa | `kv-kortexa-prod-55d4dc4b` |
+| Test | https://know-test.kortexa.eu | https://iam-test.kortexa.eu/realms/kortexa | `kv-kortexa-test-a70f7e40` |
+| Production | https://know.kortexa.eu | https://iam.kortexa.eu/realms/kortexa | `kv-kortexa-prod-55d4dc4b` |
 
 1. Point each hostname to its stage's HTTPS load balancer. Verify certificates, HTTP redirects and WebSocket forwarding to Traefik. Restrict direct HTTP access to the load balancer because the middleware sets the forwarded protocol to HTTPS.
-2. Create or select the `kortexa` realm in each Keycloak installation. If using another realm, update `OIDC_ISSUER_URL` in the corresponding Outline overlay. Verify discovery at the issuer's `/.well-known/openid-configuration` from the cluster. Add a confidential OpenID Connect client named `outline` with client authentication and standard flow enabled. Allow only the matching redirect URI, `https://knowledge-test.kortexa.eu/auth/oidc.callback` or `https://knowledge.kortexa.eu/auth/oidc.callback`. Provide profile and verified email claims. Restrict access to the intended administrator until workspace setup is complete.
+2. Create or select the `kortexa` realm in each Keycloak installation. If using another realm, update `OIDC_ISSUER_URL` in the corresponding Outline overlay. Verify discovery at the issuer's `/.well-known/openid-configuration` from the cluster. Add a confidential OpenID Connect client named `outline` with client authentication and standard flow enabled. Allow only the matching redirect URI, `https://know-test.kortexa.eu/auth/oidc.callback` or `https://know.kortexa.eu/auth/oidc.callback`. Provide profile and verified email claims. Restrict access to the intended administrator until workspace setup is complete.
 3. Configure the following GitHub environment secrets separately for each vault. Merge the mappings in kortexa-config and run **Run - Sync Azure Key Vault secrets** for each environment. Verify all four keys exist without printing their values.
 
 | GitHub secret | Azure Key Vault key | Source |
