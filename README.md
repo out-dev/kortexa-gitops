@@ -24,4 +24,4 @@ After PostgreSQL is ready, verify the vault entries, DNS and TLS for [test](docs
 
 ## Kortexa CMS
 
-Test runs privately for initial setup. Production has a pinned image and remains inactive. After PostgreSQL and External Secrets are ready, sync the CMS credentials, enable the database components, deploy the verified private image and complete [private setup](docs/operator-setup.md#kortexa-cms). Enable Traefik only after verification. Release test before production.
+The test site uses the Blank recipe. Sign in at [CMS administration](https://cms-test.kortexa.eu/Admin). Production has a pinned image and remains inactive. After PostgreSQL and External Secrets are ready, sync the CMS credentials, enable the database components, deploy the verified private image and complete [private setup](docs/operator-setup.md#kortexa-cms). Enable Traefik only after verification. Release test before production.
