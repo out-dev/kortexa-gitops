@@ -25,3 +25,7 @@ After PostgreSQL is ready, verify the vault entries, DNS and TLS for [test](docs
 ## Kortexa CMS
 
 Both sites use the Blank recipe. Sign in to [test](https://cms-test.kortexa.eu/Admin) or [production](https://cms.kortexa.eu/Admin). After PostgreSQL and External Secrets are ready, sync the CMS credentials, enable the database components, deploy the verified private image and complete [private setup](docs/operator-setup.md#kortexa-cms). Enable Traefik only after verification. Release test before production.
+
+## Outline
+
+After Keycloak and PostgreSQL are ready, [configure Outline](docs/operator-setup.md#outline) for [test](https://outline-test.kortexa.eu) and [production](https://outline.kortexa.eu). Provision the Keycloak clients and sync both vaults before merging the enabled cluster roots. Each cluster runs one Outline pod with a private Redis sidecar, persistent local storage and a dedicated database in the existing PostgreSQL cluster.

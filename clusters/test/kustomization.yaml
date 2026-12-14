@@ -8,3 +8,4 @@ resources:
   - ../../workloads/infrastructure/postgres/test
   - keycloak.yaml
   - kortexa-cms.yaml
+  - outline.yaml
