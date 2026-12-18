@@ -1,0 +1,18 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - external-secret.yaml
+# Use the same stage-specific vault as the existing Keycloak credentials.
+replacements:
+  - source:
+      kind: ExternalSecret
+      name: keycloak-db
+      fieldPath: spec.secretStoreRef
+    targets:
+      - select:
+          kind: ExternalSecret
+          name: keycloak-registry
+        fieldPaths:
+          - spec.secretStoreRef
+        options:
+          create: true
