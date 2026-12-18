@@ -153,6 +153,7 @@ revision=$(git rev-parse HEAD)
 image="ghcr.io/out-dev/kortexa-keycloak:sha-$revision"
 # Publish both platforms together, including ARM64 for the two k3s servers.
 docker buildx build --platform linux/amd64,linux/arm64 --push --tag "$image" \
+  --annotation index,manifest:org.opencontainers.image.source=https://github.com/out-dev/kortexa-gitops \
   --label org.opencontainers.image.source=https://github.com/out-dev/kortexa-gitops \
   --label "org.opencontainers.image.revision=$revision" workloads/apps/keycloak/image
 # Record the top-level index digest and verify both platforms.
