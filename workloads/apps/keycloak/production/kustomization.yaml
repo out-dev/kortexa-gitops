@@ -7,5 +7,9 @@ resources:
   - admin.yaml
   - deployment.yaml
   - ingress.yaml
+images:
+  - name: quay.io/keycloak/keycloak
+    newName: ghcr.io/out-dev/kortexa-keycloak
+    digest: sha256:09f1e51760e8222f992444848b125bcbe0f144a88c0b704318241905959e81e8
 components:
   - ../registry
