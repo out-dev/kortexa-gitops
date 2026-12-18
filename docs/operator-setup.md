@@ -136,6 +136,41 @@ Open [production pgAdmin](https://pgadmin.kortexa.eu) using the production pgAdm
 4. Verify that `https://iam.kortexa.eu/realms/master/.well-known/openid-configuration` returns the issuer `https://iam.kortexa.eu/realms/master`. Sign in at `https://iam.kortexa.eu/admin/`, create and verify a permanent administrator, then delete the temporary account. Bootstrap credentials only initialize the account.
 5. For database password rotation, wait for both `keycloak-db` ExternalSecrets in `cloud-native-pg` and `keycloak` to sync and the PostgreSQL role to reconcile before restarting Keycloak. Repeat the issuer and login checks.
 
+## Kortexa login theme
+
+The [Keycloak image](../workloads/apps/keycloak/image/Dockerfile) adds the unpacked `themes/kortexa/` directory to `/opt/keycloak/themes/kortexa/` on the existing Keycloak 26.8.2 build. The login theme inherits `keycloak.v2` templates and adds CSS and a local logo. Keep the existing `start` arguments and production cache defaults. No provider JAR or realm import is needed.
+
+### Publish the image
+
+Merge the theme files to `main` before updating the image pins. From a clean checkout of that revision, use Docker Buildx with GHCR package write access. Run in Bash at the repository root.
+
+```bash
+# Authenticate with a package writer and enter the token at the password prompt.
+docker login ghcr.io -u YOUR_GITHUB_LOGIN
+# Identify the committed theme sources.
+revision=$(git rev-parse HEAD)
+# Use a commit-specific tag for the private Keycloak package.
+image="ghcr.io/out-dev/kortexa-keycloak:sha-$revision"
+# Publish both platforms together, including ARM64 for the two k3s servers.
+docker buildx build --platform linux/amd64,linux/arm64 --push --tag "$image" \
+  --label org.opencontainers.image.source=https://github.com/out-dev/kortexa-gitops \
+  --label "org.opencontainers.image.revision=$revision" workloads/apps/keycloak/image
+# Record the top-level index digest and verify both platforms.
+docker buildx imagetools inspect "$image"
+```
+
+### Roll out and activate
+
+Complete these steps in test before repeating them in production. Promote the same index digest without rebuilding. Schedule a brief login interruption for each single-replica `Recreate` rollout.
+
+1. Verify the private package grants read access to the existing GHCR account. Each stage's vault supplies `ghcr-rw-username` and `ghcr-rw-token`. On first installation, enable the `../registry` component in `workloads/apps/keycloak/<stage>/kustomization.yaml` and merge to `main` first. Wait for `kubectl -n keycloak get externalsecret keycloak-registry` to report Ready. External Secrets creates the namespace-local pull secret. Keep its values out of Git.
+2. Set the `images` digest in the same Kustomization to the published `sha256:…` index. The image override maps `quay.io/keycloak/keycloak` to `ghcr.io/out-dev/kortexa-keycloak`. The Deployment must reference `keycloak-registry` under `imagePullSecrets`. Render both cluster roots and both Keycloak directories with `kubectl kustomize`. Confirm only the intended stage changes, then merge to `main`.
+3. On the selected runner context, check that `flux get kustomizations` shows `flux-system` and `test-keycloak` or `production-keycloak` Ready at the merged revision. Run `kubectl -n keycloak rollout status deployment/keycloak` and `kubectl -n keycloak get pods -l app=keycloak -o custom-columns=NAME:.metadata.name,READY:.status.containerStatuses[*].ready,IMAGE:.spec.containers[*].image`. Verify every replica is Ready and uses the selected digest. Repeat the issuer check for that stage.
+4. Open the [test](https://iam-test.kortexa.eu/admin/) or [production](https://iam.kortexa.eu/admin/) Admin Console. Select the application realm (`kortexa` for Outline), record the current login theme, choose **Realm settings → Themes → Login theme → kortexa** and click **Save**. Deploying the image alone leaves the current selection unchanged.
+5. In a private browser window, start a new sign-in through the application. Check the logo and stylesheet, sign-in, any enabled MFA or recovery steps, and the redirect back to the application. Check for a client-level login theme override if branding differs.
+
+To roll back, restore the previous login theme and save before reverting to an image without `kortexa`. Revert the affected stage's image change through `main` and repeat the rollout checks.
+
 ## Kortexa CMS
 
 Follow these steps for test first, then production. All changes to the chosen stage go through GitOps main. Leave the other stage untouched. Flux reconciles each cluster independently.
