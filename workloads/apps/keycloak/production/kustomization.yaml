@@ -7,3 +7,5 @@ resources:
   - admin.yaml
   - deployment.yaml
   - ingress.yaml
+components:
+  - ../registry
