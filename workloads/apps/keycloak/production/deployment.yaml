@@ -16,6 +16,8 @@ spec:
         app: keycloak
     spec:
       automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: keycloak-registry
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
