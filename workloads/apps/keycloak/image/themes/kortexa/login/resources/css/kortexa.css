@@ -53,8 +53,11 @@ body#keycloak-bg, .login-pf body {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    width: min(100%, 484px);
+    width: 100%;
     max-width: 484px;
+    min-width: 0;
+    /* PatternFly's horizontal padding would narrow the card a second time. */
+    padding: 0;
     gap: 20px;
     margin: auto;
     box-sizing: border-box;
@@ -119,6 +122,7 @@ body#keycloak-bg, .login-pf body {
     pointer-events: none;
 }
 .pf-v5-c-login__main-header {
+    border-top: 0;
     padding: 0;
     margin: 0 0 28px;
     gap: 12px;
@@ -152,38 +156,59 @@ body#keycloak-bg, .login-pf body {
 .pf-v5-c-form__group-label {
     padding-bottom: 7px;
 }
-.pf-v5-c-form-control {
-    --pf-v5-c-form-control--BorderBottomColor: var(--kx-border);
-    --pf-v5-c-form-control--BorderTopColor: var(--kx-border);
-    --pf-v5-c-form-control--BorderRightColor: var(--kx-border);
-    --pf-v5-c-form-control--BorderLeftColor: var(--kx-border);
-    --pf-v5-c-form-control--after--BorderBottomColor: transparent;
-    --pf-v5-c-form-control--hover--after--BorderBottomColor: var(--kx-blue);
-    --pf-v5-c-form-control--focus--after--BorderBottomColor: var(--kx-focus);
+/* Give each field one edge, including the password visibility button. */
+.pf-v5-c-form-control,
+.pf-v5-c-input-group {
+    border: 1px solid var(--kx-border);
     background-color: #fcfdff;
     border-radius: 9px;
     min-height: 48px;
+    min-width: 0;
     color: var(--kx-ink);
 }
-.pf-v5-c-form-control input, .pf-v5-c-form-control textarea,
-input.pf-v5-c-form-control, select.pf-v5-c-form-control {
+.pf-v5-c-form-control::before,
+.pf-v5-c-form-control::after,
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control::after {
+    content: none;
+}
+.pf-v5-c-form-control > :is(input, select, textarea) {
     font-family: inherit;
     font-size: 16px;
     color: var(--kx-ink);
+    min-width: 0;
+    padding-inline-start: 13px;
+    align-self: stretch;
 }
-.pf-v5-c-form-control:focus-within {
-    outline: 2px solid var(--kx-focus);
-    outline-offset: 2px;
+.pf-v5-c-input-group__item {
+    min-width: 0;
+    background: transparent;
 }
 .pf-v5-c-input-group .pf-v5-c-form-control {
-    border-start-end-radius: 0;
-    border-end-end-radius: 0;
+    border: 0;
+    background: transparent;
+    min-height: 0;
 }
 .pf-v5-c-input-group .pf-v5-c-button.pf-m-control {
-    background: #f0f5f8;
+    background: transparent;
     color: var(--kx-muted);
-    border-radius: 0 9px 9px 0;
     min-width: 46px;
+}
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control:hover {
+    color: var(--kx-blue);
+}
+/* Draw focus inside the existing border without shifting the layout. */
+.pf-v5-c-form-control:focus-within,
+.pf-v5-c-input-group:has(.pf-v5-c-form-control:focus-within) {
+    border-color: var(--kx-focus);
+    outline: 2px solid var(--kx-focus);
+    outline-offset: -2px;
+}
+.pf-v5-c-form-control.pf-m-error,
+.pf-v5-c-input-group:has(.pf-m-error),
+.pf-v5-c-form-control:has([aria-invalid="true"]),
+.pf-v5-c-input-group:has([aria-invalid="true"]) {
+    border-color: var(--pf-v5-global--danger-color--100, #b42318);
+    outline-color: var(--pf-v5-global--danger-color--100, #b42318);
 }
 .pf-v5-c-button {
     border-radius: 9px;
@@ -227,6 +252,13 @@ input.pf-v5-c-form-control, select.pf-v5-c-form-control {
 .pf-v5-c-login :where(a, button, input, select, textarea, [tabindex]):focus-visible {
     outline: 2px solid var(--kx-focus);
     outline-offset: 3px;
+}
+.pf-v5-c-login .pf-v5-c-form-control > :is(input, select, textarea):focus,
+.pf-v5-c-input-group .pf-v5-c-form-control:focus-within {
+    outline: none;
+}
+.pf-v5-c-input-group .pf-v5-c-button:focus-visible {
+    outline-offset: -3px;
 }
 .pf-v5-c-login input[type="checkbox"],
 .pf-v5-c-login input[type="radio"] {

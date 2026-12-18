@@ -142,6 +142,8 @@ The [Keycloak image](../workloads/apps/keycloak/image/Dockerfile) adds the unpac
 
 ### Publish the image
 
+When changing the CSS, increment the `?v=` value on `css/kortexa.css` in [theme.properties](../workloads/apps/keycloak/image/themes/kortexa/login/theme.properties). This lets returning browsers fetch the new stylesheet while keeping production caching enabled.
+
 Merge the theme files to `main` before updating the image pins. From a clean checkout of that revision, use Docker Buildx with GHCR package write access. Run in Bash at the repository root.
 
 ```bash
