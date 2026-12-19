@@ -1,0 +1,13 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: orchard-tentant-training
+  namespace: cloud-native-pg
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  name: orchard-tentant-training
+  owner: kortexa_cms
+  databaseReclaimPolicy: retain
+  cluster:
+    name: kortexa-pg

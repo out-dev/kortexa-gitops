@@ -224,6 +224,12 @@ After setup, verify DNS and HTTPS certificate coverage. Replace ./bootstrap with
 
 Use the same tested digest in production. For later releases change only the digest. Allow for downtime during Recreate. Back up PostgreSQL and App_Data together before migration. Follow the [recovery guide](https://github.com/out-dev/kortexa-cms/blob/main/docs/operations.md) if rollback requires restoring state. The namespace, database and PVC are protected from Flux pruning. A node failure still requires off-node backups.
 
+### Orchard training database
+
+Only the test CMS overlay provisions `orchard-tentant-training` on `kortexa-pg`. The existing `kortexa_cms` login owns it. Orchard AutoSetup still initializes only the Default tenant.
+
+After `test-kortexa-cms` reconciles the new revision, run `kubectl -n cloud-native-pg get database orchard-tentant-training` on test. In [test pgAdmin](https://pgadmin-test.kortexa.eu), refresh **Servers → kortexa-pg → Databases** and confirm the database owner is `kortexa_cms`.
+
 ## Outline
 
 Both cluster roots enable Outline. Prepare both stages before merging to `main`. For staged rollout, merge the test root and test PostgreSQL components with the shared application first, verify test, then merge the production root and production components. A missing database password can block the shared PostgreSQL credentials reconciliation.
