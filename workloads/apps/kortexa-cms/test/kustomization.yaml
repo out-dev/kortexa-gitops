@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - ../base
   - external-secrets.yaml
+  - orchard-tentant-training.yaml
 images:
   - name: ghcr.io/out-dev/kortexa-cms
     digest: sha256:2634a422f84f5e10cfb5408433e56773f56793002808206f4a06938cf7cec591
