@@ -175,9 +175,9 @@ Complete these steps in test before repeating them in production. Promote the sa
 The image makes `kortexa` available. Keycloak keeps the current login theme until a realm administrator changes it. Enable and verify it in test first, then repeat in production.
 
 1. Sign in to the [test Admin Console](https://iam-test.kortexa.eu/admin/) or [production Admin Console](https://iam.kortexa.eu/admin/).
-2. Use the realm selector to switch to **kortexa**, the application realm used by Outline. Leave the **master** realm unchanged.
+2. Use the realm selector to switch to **kortexa**. Leave the **master** realm unchanged.
 3. Go to **Realm settings → Themes → Login theme**. Record the current selection for rollback, choose **kortexa** and click **Save**. Leave the account, admin and email themes unchanged.
-4. In a new private browser window, start sign-in from [test Outline](https://know-test.kortexa.eu) or [production Outline](https://know.kortexa.eu). Confirm the Kortexa logo and styling appear. Complete sign-in, including any configured MFA, and verify the redirect back to Outline.
+4. In a private browser window, sign in to the [test account console](https://iam-test.kortexa.eu/realms/kortexa/account/) on test or [Outline](https://know.kortexa.eu) on production. Confirm the Kortexa logo and styling appear. Complete sign-in, including any configured MFA, and verify the redirect back to the selected application.
 
 If `kortexa` is missing from the list, confirm every Keycloak replica is running the published image digest. If only one application still shows another theme, check its client-level **Login theme** override. Keep production caching enabled.
 
@@ -232,16 +232,15 @@ After `test-kortexa-cms` reconciles the new revision, run `kubectl -n cloud-nati
 
 ## Outline
 
-Both cluster roots enable Outline. Prepare both stages before merging to `main`. For staged rollout, merge the test root and test PostgreSQL components with the shared application first, verify test, then merge the production root and production components. A missing database password can block the shared PostgreSQL credentials reconciliation.
+Only production runs Outline. Prepare the production client and vault before enabling Outline on `main`. A missing database password can block the shared PostgreSQL credentials reconciliation.
 
 | Stage | Site | Keycloak issuer | GitHub environment in kortexa-config |
 | --- | --- | --- | --- |
-| Test | https://know-test.kortexa.eu | https://iam-test.kortexa.eu/realms/kortexa | `kv-kortexa-test-a70f7e40` |
 | Production | https://know.kortexa.eu | https://iam.kortexa.eu/realms/kortexa | `kv-kortexa-prod-55d4dc4b` |
 
-1. Point each hostname to its stage's HTTPS load balancer. Verify certificates, HTTP redirects and WebSocket forwarding to Traefik. Restrict direct HTTP access to the load balancer because the middleware sets the forwarded protocol to HTTPS.
-2. Create or select the `kortexa` realm in each Keycloak installation. If using another realm, update `OIDC_ISSUER_URL` in the corresponding Outline overlay. Verify discovery at the issuer's `/.well-known/openid-configuration` from the cluster. Add a confidential OpenID Connect client named `outline` with client authentication and standard flow enabled. Allow only the matching redirect URI, `https://know-test.kortexa.eu/auth/oidc.callback` or `https://know.kortexa.eu/auth/oidc.callback`. Provide profile and verified email claims. Restrict access to the intended administrator until workspace setup is complete.
-3. Configure the following GitHub environment secrets separately for each vault. Merge the mappings in kortexa-config and run **Run - Sync Azure Key Vault secrets** for each environment. Verify all four keys exist without printing their values.
+1. Point `know.kortexa.eu` to the production HTTPS load balancer. Verify certificates, HTTP redirects and WebSocket forwarding to Traefik. Restrict direct HTTP access to the load balancer because the middleware sets the forwarded protocol to HTTPS.
+2. Create or select the `kortexa` realm in production Keycloak. If using another realm, update `OIDC_ISSUER_URL` in the production Outline overlay. Verify discovery at the issuer's `/.well-known/openid-configuration` from the cluster. Add a confidential OpenID Connect client named `outline` with client authentication and standard flow enabled. Allow only the redirect URI `https://know.kortexa.eu/auth/oidc.callback`. Provide profile and verified email claims. Restrict access to the intended administrator until workspace setup is complete.
+3. Configure the following GitHub environment secrets for the production vault. Merge the mappings in kortexa-config and run **Run - Sync Azure Key Vault secrets** for the production environment. Verify all four keys exist without printing their values.
 
 | GitHub secret | Azure Key Vault key | Source |
 | --- | --- | --- |
@@ -250,17 +249,15 @@ Both cluster roots enable Outline. Prepare both stages before merging to `main`.
 | `OUTLINE_UTILS_SECRET` | `outline-utils-secret` | Independent random key |
 | `OUTLINE_OIDC_CLIENT_SECRET` | `outline-oidc-client-secret` | Client secret from Keycloak |
 
-Run `openssl rand -hex 32` independently for each of the first three values per stage. Preserve the encryption key securely for recovery. Losing or replacing it can make encrypted data unreadable. Redis listens only on pod loopback. No separate Redis password or SMTP credentials are required for this sign-in setup. Email delivery is unconfigured.
+Run `openssl rand -hex 32` independently for each of the first three values. Preserve the encryption key securely for recovery. Losing or replacing it can make encrypted data unreadable. Redis listens only on pod loopback. No separate Redis password or SMTP credentials are required for this sign-in setup. Email delivery is unconfigured.
 
 ### Verify Outline
 
-Check available node capacity for the 10 GiB upload claim, 1 GiB Redis claim and growth in the shared PostgreSQL volume. Render both roots and app overlays with `kubectl kustomize`. After merging, check the selected cluster context and run these checks for each stage.
+Check available node capacity for the 10 GiB upload claim, 1 GiB Redis claim and growth in the shared PostgreSQL volume. Render both cluster roots and the production Outline overlay with `kubectl kustomize`. After merging, select the production cluster context.
 
 ```bash
-# Select test first and repeat with production in its own cluster context.
-stage=test
 # Confirm Flux applied the intended revision and all dependencies are ready.
-kubectl -n flux-system get kustomizations "${stage}-pg-database" "${stage}-keycloak" "${stage}-outline"
+kubectl -n flux-system get kustomizations production-pg-database production-keycloak production-outline
 # Check the role credentials and database reconciliation.
 kubectl -n cloud-native-pg get externalsecret/outline-db database/outline
 # Confirm secret sync, both bound claims, both ready containers and the ingress.
@@ -270,3 +267,9 @@ kubectl -n outline get externalsecret,pvc,pod,service,ingress
 Check that `/_health` returns HTTP 200 and `OK` over the public HTTPS hostname. Sign in with the intended Keycloak administrator for the workspace, confirm administrator access, then allow the intended users. Verify collaborative editing in two sessions and reopen a document with an attachment after a controlled restart.
 
 Keep one replica with Recreate updates. Plan downtime for upgrades and restart the deployment after credential changes have synchronized. Before migrations, back up PostgreSQL and uploads together off-node, preserve Redis queue data and test recovery with the original keys. Flux prune protection on the namespace, database and claims does not protect against node loss.
+
+### Verify retirement on test
+
+After the merge, select the test cluster context. Confirm `flux-system`, `test-pg-store`, `test-pg-postgres-auth` and `test-pg-database` are Ready at the merged revision. Check that `test-outline` is absent from Flux, that the `outline` namespace has no deployment, pods, service, ingress or ExternalSecret left, and that `externalsecret/outline-db` is absent from `cloud-native-pg`.
+
+Flux leaves the namespace, both storage claims and `database/outline` in place. Removing the managed role declaration does not revoke an existing PostgreSQL login. Keep recovery keys secure. Review the old test login, Keycloak client and DNS record separately.
