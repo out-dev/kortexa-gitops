@@ -36,6 +36,6 @@ The test CMS also provisions the [Orchard training database](docs/operator-setup
 
 Outline runs only in [production](https://know.kortexa.eu). After production Keycloak and PostgreSQL are ready, [configure Outline](docs/operator-setup.md#outline) and sync the production vault before enabling the app in Flux. One Outline pod runs with a private Redis sidecar, persistent local storage and a dedicated database in the existing PostgreSQL cluster.
 
-## Monitoring on test
+## Monitoring
 
-After Keycloak and the [Grafana vault mappings](https://github.com/out-dev/kortexa-config/blob/main/README.md#grafana-credentials) are ready, [review test ingress and the rendered stack](docs/operator-setup.md#test-monitoring) before merging to `main`. Flux reconciles the namespace, policies and credentials before the five releases. Only [Grafana](https://monitoring-test.kortexa.eu) has a public route, protected by the node firewall and Keycloak. The [runbook](docs/monitoring.md) covers verification, alerts, upgrades and recovery. Production has no monitoring reference.
+After Keycloak and the [Grafana vault mappings](https://github.com/out-dev/kortexa-config/blob/main/README.md#grafana-credentials) are ready, review [test](docs/operator-setup.md#test-monitoring) and [production](docs/operator-setup.md#production-monitoring) independently before merging to `main`. Flux reconciles each cluster's namespace, policies and credentials before the five releases. Only Grafana has a public route in [test](https://monitoring-test.kortexa.eu) and [production](https://monitoring.kortexa.eu). The [runbook](docs/monitoring.md) covers verification, alerts, upgrades and recovery.

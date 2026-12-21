@@ -9,3 +9,4 @@ resources:
   - keycloak.yaml
   - kortexa-cms.yaml
   - outline.yaml
+  - monitoring.yaml

@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base/prerequisites
+  - credentials.yaml
+  - egress.yaml
+  - outline.yaml
+patches:
+  - target:
+      kind: NetworkPolicy
+      name: alloy
+    patch: |-
+      - op: add
+        path: /spec/ingress/0/from/0/namespaceSelector/matchExpressions/0/values/-
+        value: outline

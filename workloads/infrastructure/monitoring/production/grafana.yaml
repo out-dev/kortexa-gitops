@@ -1,0 +1,16 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: monitoring-grafana
+  namespace: flux-system
+spec:
+  values:
+    grafana.ini:
+      server:
+        domain: monitoring.kortexa.eu
+        root_url: https://monitoring.kortexa.eu/
+      auth.generic_oauth:
+        auth_url: https://iam.kortexa.eu/realms/kortexa/protocol/openid-connect/auth
+        token_url: https://iam.kortexa.eu/realms/kortexa/protocol/openid-connect/token
+        api_url: https://iam.kortexa.eu/realms/kortexa/protocol/openid-connect/userinfo
+        jwk_set_url: https://iam.kortexa.eu/realms/kortexa/protocol/openid-connect/certs

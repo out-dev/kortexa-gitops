@@ -6,3 +6,4 @@ resources:
 components:
   - ./cms
   - ./outline
+  - ./monitoring

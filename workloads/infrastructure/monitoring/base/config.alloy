@@ -3,7 +3,7 @@ discovery.kubernetes "apps" {
 	role = "pod"
 
 	namespaces {
-		names = ["default", "cloud-native-pg", "keycloak", "kortexa-cms"]
+		names = string.split(coalesce(sys.env("LOG_NAMESPACES"), "default,cloud-native-pg,keycloak,kortexa-cms"), ",")
 	}
 }
 
