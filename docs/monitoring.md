@@ -100,6 +100,8 @@ For an approved test of end-to-end routing, temporarily add a rule with `expr: v
 
 Alloy reads pod logs from `default`, `cloud-native-pg`, `keycloak` and `kortexa-cms`. It filters probes, debug and trace verbosity and oversize lines. Never log credentials. Instrumented pods in these namespaces must opt into OTLP with pod label `monitoring.kortexa.eu/otlp: "true"`. Send traces via gRPC to `alloy.monitoring.svc:4317` or HTTP to `http://alloy.monitoring.svc:4318/v1/traces`. Include resource attributes `k8s.namespace.name`, `k8s.pod.name` and `k8s.container.name`. Emit a matching 32-hex-digit `trace_id` in application logs. Avoid simultaneous direct exports to Tempo. Existing applications need instrumentation to produce real spans.
 
+When a reader starts, Alloy drops lines older than 30 minutes to prevent replaying days of pod history into Loki. After longer collection outages, recover older lines from the source if available. Previously ingested logs still have 48-hour retention. Pod names remain searchable as structured metadata. The per-container instance label is removed to keep stream counts low.
+
 For a trace smoke test, forward the Alloy HTTP port in another terminal. Use a disposable trace with a current timestamp.
 
 ```bash
