@@ -77,7 +77,8 @@ spec:
         scopes: openid email profile roles
         use_pkce: true
         validate_id_token: true
-        login_attribute_path: preferred_username
+        # Keep OIDC logins distinct from the local recovery administrator.
+        login_attribute_path: sub
         email_attribute_path: email
         name_attribute_path: name
         role_attribute_strict: true
