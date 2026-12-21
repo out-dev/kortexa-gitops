@@ -273,3 +273,10 @@ Keep one replica with Recreate updates. Plan downtime for upgrades and restart t
 After the merge, select the test cluster context. Confirm `flux-system`, `test-pg-store`, `test-pg-postgres-auth` and `test-pg-database` are Ready at the merged revision. Check that `test-outline` is absent from Flux, that the `outline` namespace has no deployment, pods, service, ingress or ExternalSecret left, and that `externalsecret/outline-db` is absent from `cloud-native-pg`.
 
 Flux leaves the namespace, both storage claims and `database/outline` in place. Removing the managed role declaration does not revoke an existing PostgreSQL login. Keep recovery keys secure. Review the old test login, Keycloak client and DNS record separately.
+
+## Test monitoring
+
+1. Select `ubuntu-16gb-nbg1-0` and complete the [node checks](https://github.com/out-dev/kortexa-cluster/blob/main/docs/monitoring-readiness.md). Verify DNS and the [egress policies](../workloads/infrastructure/monitoring/test/prerequisites/egress.yaml) against the test node and load balancer.
+2. Verify the [four Grafana keys](https://github.com/out-dev/kortexa-config/blob/main/README.md#grafana-credentials) are enabled in the test vault. In the `kortexa` realm of `iam-test.kortexa.eu`, verify the confidential client ID `grafana`, S256 and the exact callback `https://monitoring-test.kortexa.eu/login/generic_oauth`. Check that the ID token contains the assigned client roles in `resource_access.grafana.roles`. Assign one of `viewer`, `editor` or `admin` only to approved groups.
+3. Keep the existing Traefik Service on `externalTrafficPolicy: Cluster`. Check [the firewall runbook](https://github.com/out-dev/kortexa-cluster/blob/main/docs/workload-runbook.md#verify-the-ingress-firewall) before enabling the [public route](../workloads/infrastructure/monitoring/test/public). Only the balancer should reach port 80. The node must reject direct access on 443.
+4. Follow [installation and verification](monitoring.md#installation-and-verification). A merge into `main` activates Flux. Verify login, backend isolation, telemetry and alerts. Keep production disabled until the test checks and a restore drill pass.

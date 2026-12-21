@@ -1,0 +1,61 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: monitoring-prometheus
+  namespace: flux-system
+spec:
+  values:
+    # Single-node RWO volumes can be mounted read-only by another pod on the same node.
+    prometheus-node-exporter:
+      sidecarVolumeMount:
+        - {name: textfile, mountPath: /metrics, readOnly: false}
+      extraVolumes:
+        - name: grafana
+          persistentVolumeClaim: {claimName: grafana, readOnly: true}
+        - name: prometheus-server
+          persistentVolumeClaim: {claimName: prometheus-server, readOnly: true}
+        - name: storage-loki-0
+          persistentVolumeClaim: {claimName: storage-loki-0, readOnly: true}
+        - name: storage-tempo-0
+          persistentVolumeClaim: {claimName: storage-tempo-0, readOnly: true}
+        - name: storage-prometheus-alertmanager-0
+          persistentVolumeClaim: {claimName: storage-prometheus-alertmanager-0, readOnly: true}
+      sidecars:
+        - name: claim-usage
+          image: docker.io/library/bash:5.3-alpine3.23@sha256:0d2a1b7230ba3cae17a0fd5b29445b1729be49a8a34cb28cfd9ab0710cb98743
+          resources:
+            requests: {cpu: 5m, memory: 8Mi}
+            limits: {cpu: 50m, memory: 32Mi}
+          securityContext:
+            runAsNonRoot: false
+            runAsUser: 0
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+              add: [DAC_READ_SEARCH]
+          volumeMounts:
+            - {name: grafana, mountPath: /claims/grafana, readOnly: true}
+            - {name: prometheus-server, mountPath: /claims/prometheus-server, readOnly: true}
+            - {name: storage-loki-0, mountPath: /claims/storage-loki-0, readOnly: true}
+            - {name: storage-tempo-0, mountPath: /claims/storage-tempo-0, readOnly: true}
+            - {name: storage-prometheus-alertmanager-0, mountPath: /claims/storage-prometheus-alertmanager-0, readOnly: true}
+          command: [/usr/local/bin/bash, -ec]
+          args:
+            - |
+              # Sample allocated blocks every five minutes without walking unrelated volumes.
+              while true; do
+                # Start a new file outside the exporter's glob.
+                : > /metrics/claims.tmp
+                # Measure each mounted claim once.
+                for path in /claims/*; do
+                  # Skip failed measurements so the missing-usage alert can fire.
+                  usage=$(du -sk "$path") || continue
+                  # Convert KiB to bytes and use only the PVC name as a variable label.
+                  printf 'kortexa_pvc_used_bytes{namespace="monitoring",persistentvolumeclaim="%s"} %s\n' "${path##*/}" "$((${usage%%[[:space:]]*} * 1024))" >> /metrics/claims.tmp
+                done
+                # Publish complete metrics atomically.
+                mv /metrics/claims.tmp /metrics/claims.prom
+                # Limit disk work between samples.
+                sleep 300
+              done

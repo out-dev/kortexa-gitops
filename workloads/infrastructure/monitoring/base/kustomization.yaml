@@ -1,0 +1,31 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - prometheus.yaml
+  - loki.yaml
+  - tempo.yaml
+  - grafana.yaml
+  - alloy.yaml
+patches:
+  - path: scrapes.yaml
+  - path: alerts.yaml
+  - path: volume-usage.yaml
+  - path: datasources.yaml
+generatorOptions:
+  disableNameSuffixHash: true
+configMapGenerator:
+  - name: monitoring-alloy
+    namespace: monitoring
+    files:
+      - config.alloy
+  - name: monitoring-dashboards
+    namespace: monitoring
+    files:
+      - dashboards/overview.json
+      - dashboards/node.json
+      - dashboards/disk.json
+      - dashboards/namespaces.json
+      - dashboards/pods.json
+      - dashboards/logs.json
+      - dashboards/postgres.json
+      - dashboards/health.json
