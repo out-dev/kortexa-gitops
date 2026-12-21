@@ -1,0 +1,134 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: monitoring-prometheus
+  namespace: flux-system
+spec:
+  values:
+    serverFiles:
+      prometheus.yml:
+        rule_files: [/etc/config/alerting_rules.yml]
+      alerting_rules.yml:
+        groups:
+          - name: kortexa
+            rules:
+              - alert: NodeCPUHigh
+                expr: >-
+                  100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 85
+                for: 15m
+                labels: {severity: warning}
+                annotations:
+                  summary: 'CPU has exceeded 85% for 15 minutes'
+              - alert: NodeMemoryHigh
+                expr: >-
+                  100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 85
+                for: 10m
+                labels: {severity: warning}
+                annotations:
+                  summary: 'Less than 15% memory remains available'
+              - alert: NodeDiskLow
+                expr: >-
+                  node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"} < 0.15
+                for: 10m
+                labels: {severity: critical}
+                annotations:
+                  summary: 'Less than 15% of root disk is available'
+              - alert: NodeInodesLow
+                expr: >-
+                  node_filesystem_files_free{mountpoint="/"} / node_filesystem_files{mountpoint="/"} < 0.1
+                for: 10m
+                labels: {severity: warning}
+                annotations:
+                  summary: 'Less than 10% of root filesystem inodes remain'
+              - alert: PodCrashLoop
+                expr: >-
+                  max by (namespace, pod, container) (kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff"}) > 0
+                for: 5m
+                labels: {severity: critical}
+                annotations:
+                  summary: '{{ $labels.namespace }}/{{ $labels.pod }} is crash looping'
+              - alert: PodRestarting
+                expr: >-
+                  increase(kube_pod_container_status_restarts_total[15m]) >= 3
+                for: 2m
+                labels: {severity: warning}
+                annotations:
+                  summary: '{{ $labels.namespace }}/{{ $labels.pod }} has restarted repeatedly'
+              - alert: DeploymentUnavailable
+                expr: >-
+                  kube_deployment_spec_replicas - kube_deployment_status_replicas_available > 0
+                for: 10m
+                labels: {severity: critical}
+                annotations:
+                  summary: '{{ $labels.namespace }}/{{ $labels.deployment }} is missing replicas'
+              - alert: MonitoringClaimHigh
+                expr: >-
+                  kortexa_pvc_used_bytes / on (namespace, persistentvolumeclaim) kube_persistentvolumeclaim_resource_requests_storage_bytes{namespace="monitoring"} > 0.8
+                for: 10m
+                labels: {severity: warning}
+                annotations:
+                  summary: '{{ $labels.persistentvolumeclaim }} exceeds 80% of its storage request'
+              - alert: MonitoringClaimUnmeasured
+                expr: >-
+                  kube_persistentvolumeclaim_resource_requests_storage_bytes{namespace="monitoring"} unless on (namespace, persistentvolumeclaim) kortexa_pvc_used_bytes
+                for: 15m
+                labels: {severity: warning}
+                annotations:
+                  summary: 'No directory measurement for {{ $labels.persistentvolumeclaim }}'
+              - alert: ClaimSamplerStale
+                expr: >-
+                  time() - node_textfile_mtime_seconds{file=~".*claims.prom"} > 900 or node_textfile_scrape_error > 0
+                for: 5m
+                labels: {severity: warning}
+                annotations:
+                  summary: 'Check the claim-usage sidecar and textfile collector'
+              - alert: ScrapeFailed
+                expr: >-
+                  up == 0
+                for: 5m
+                labels: {severity: critical}
+                annotations:
+                  summary: 'Scraping {{ $labels.job }} at {{ $labels.instance }} failed'
+              - alert: DiscoveryEmpty
+                expr: >-
+                  absent(up{job="cadvisor"}) or absent(up{job="postgres"}) or absent(node_filesystem_avail_bytes{mountpoint="/"}) or absent(container_memory_working_set_bytes{job="cadvisor"})
+                for: 10m
+                labels: {severity: critical}
+                annotations:
+                  summary: 'A required scrape target or metric disappeared for {{ $labels.job }}'
+              - alert: DatabaseCollectionFailed
+                expr: >-
+                  cnpg_collector_up == 0 or cnpg_collector_last_collection_error > 0
+                for: 5m
+                labels: {severity: warning}
+                annotations:
+                  summary: 'CloudNativePG reports a failed metrics collection'
+              - alert: LogDeliveryFailed
+                expr: >-
+                  sum(increase(loki_write_dropped_entries_total[10m])) > 0 or sum(increase(loki_discarded_samples_total[10m])) > 0
+                for: 1m
+                labels: {severity: warning}
+                annotations:
+                  summary: 'Log delivery dropped entries or Loki rejected samples'
+              - alert: TraceDeliveryFailed
+                expr: >-
+                  sum(increase({job="alloy",__name__=~"otelcol_(exporter_send_failed|receiver_refused)_spans(_total)?"}[10m])) > 0
+                  or sum(increase(tempo_discarded_spans_total[10m])) > 0
+                for: 1m
+                labels: {severity: warning}
+                annotations:
+                  summary: 'Check Alloy retries and Tempo rate limits'
+              - alert: AlertDeliveryFailed
+                expr: >-
+                  prometheus_notifications_alertmanagers_discovered < 1 or increase(prometheus_notifications_errors_total[10m]) > 0
+                for: 5m
+                labels: {severity: critical}
+                annotations:
+                  summary: 'Prometheus cannot reliably deliver alerts to Alertmanager'
+              - alert: MonitoringConfigFailed
+                expr: >-
+                  prometheus_config_last_reload_successful == 0 or alertmanager_config_last_reload_successful == 0 or increase(prometheus_rule_evaluation_failures_total[10m]) > 0
+                for: 2m
+                labels: {severity: warning}
+                annotations:
+                  summary: 'Check monitoring configuration reloads and alert rule evaluation'

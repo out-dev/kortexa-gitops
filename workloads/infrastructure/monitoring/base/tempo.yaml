@@ -1,0 +1,94 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: monitoring-tempo
+  namespace: flux-system
+spec:
+  interval: 15m
+  timeout: 10m
+  releaseName: tempo
+  targetNamespace: monitoring
+  install:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+  upgrade:
+    remediation:
+      retries: 2
+  chart:
+    spec:
+      chart: tempo
+      version: "3.2.2"
+      sourceRef:
+        kind: HelmRepository
+        name: grafana-community
+  values:
+    replicas: 1
+    serviceAccount:
+      automountServiceAccountToken: false
+    persistence:
+      enabled: true
+      enableStatefulSetAutoDeletePVC: false
+      storageClassName: local-path
+      size: 5Gi
+    # The chart reads Jaeger port keys even when no Jaeger receiver is enabled.
+    # Keep the service template valid and pass only OTLP to the Tempo process.
+    config: |
+      usage_report:
+        reporting_enabled: false
+      server:
+        http_listen_port: 3200
+      distributor:
+        receivers:
+          otlp:
+            protocols:
+              grpc:
+                endpoint: 0.0.0.0:4317
+      storage:
+        {{- toYaml .Values.tempo.storage | nindent 2 }}
+      backend_scheduler:
+        provider:
+          compaction:
+            compaction:
+              block_retention: {{ .Values.tempo.retention }}
+      backend_worker:
+        compaction:
+          block_retention: {{ .Values.tempo.retention }}
+      querier:
+        max_concurrent_queries: 2
+      query_frontend:
+        search:
+          concurrent_jobs: 4
+      overrides:
+        {{- toYaml .Values.tempo.overrides | nindent 2 }}
+    tempo:
+      resources:
+        requests: {cpu: 100m, memory: 256Mi}
+        limits: {memory: 768Mi}
+      retention: 24h
+      storage:
+        trace:
+          backend: local
+          local:
+            path: /var/tempo/traces
+          wal:
+            path: /var/tempo/wal
+      receivers:
+        jaeger:
+          protocols:
+            grpc: null
+            thrift_binary: null
+            thrift_compact: null
+            thrift_http: null
+        otlp:
+          protocols:
+            http: null
+            grpc:
+              endpoint: 0.0.0.0:4317
+      overrides:
+        defaults:
+          ingestion:
+            rate_limit_bytes: 40000
+            burst_size_bytes: 2000000
+          global:
+            max_bytes_per_trace: 1000000

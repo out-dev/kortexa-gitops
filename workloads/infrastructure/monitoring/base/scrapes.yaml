@@ -1,0 +1,74 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: monitoring-prometheus
+  namespace: flux-system
+spec:
+  values:
+    scrapeConfigs:
+      kubernetes-api-servers: {enabled: false}
+      kubernetes-nodes: {enabled: false}
+      kubernetes-nodes-cadvisor: {enabled: false}
+      kubernetes-service-endpoints: {enabled: false}
+      kubernetes-service-endpoints-slow: {enabled: false}
+      prometheus-pushgateway: {enabled: false}
+      kubernetes-services: {enabled: false}
+      kubernetes-pods: {enabled: false}
+      kubernetes-pods-slow: {enabled: false}
+      node:
+        static_configs:
+          - targets: ["node-exporter:9100"]
+      kube-state-metrics:
+        static_configs:
+          - targets: ["prometheus-kube-state-metrics:8080"]
+      alertmanager:
+        static_configs:
+          - targets: ["prometheus-alertmanager:9093"]
+      grafana:
+        static_configs:
+          - targets: ["grafana:80"]
+      loki:
+        static_configs:
+          - targets: ["loki:3100"]
+      tempo:
+        static_configs:
+          - targets: ["tempo:3200"]
+      alloy:
+        static_configs:
+          - targets: ["alloy:12345"]
+      cadvisor:
+        scheme: https
+        metrics_path: /metrics/cadvisor
+        kubernetes_sd_configs:
+          - role: node
+        authorization:
+          credentials_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        tls_config:
+          ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+        metric_relabel_configs:
+          - source_labels: [__name__]
+            regex: container_cpu_usage_seconds_total|container_memory_working_set_bytes
+            action: keep
+          - source_labels: [container]
+            regex: '(|POD)'
+            action: drop
+          - regex: id|image|name
+            action: labeldrop
+      postgres:
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names: [cloud-native-pg]
+            selectors:
+              - role: pod
+                label: cnpg.io/cluster=kortexa-pg,cnpg.io/podRole=instance
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_container_port_name, __meta_kubernetes_pod_phase]
+            regex: metrics;Running
+            action: keep
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: pod
+        metric_relabel_configs:
+          - source_labels: [__name__]
+            regex: cnpg_(collector_(up|last_collection_error|pg_wal)|backends_total|pg_database_size_bytes|pg_stat_database_(xact_commit|xact_rollback|deadlocks|blks_read|blks_hit))
+            action: keep

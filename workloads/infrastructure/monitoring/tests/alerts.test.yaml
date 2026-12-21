@@ -1,0 +1,35 @@
+rule_files: [alerts.yml]
+evaluation_interval: 1m
+tests:
+  - name: A PVC is measured against its own request despite different scrape labels
+    interval: 1m
+    input_series:
+      - series: 'kortexa_pvc_used_bytes{namespace="monitoring",persistentvolumeclaim="grafana",job="node"}'
+        values: '80x5 90x15'
+      - series: 'kube_persistentvolumeclaim_resource_requests_storage_bytes{namespace="monitoring",persistentvolumeclaim="grafana",job="kube-state-metrics"}'
+        values: '100x21'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: MonitoringClaimHigh
+        exp_alerts: []
+      - eval_time: 17m
+        alertname: MonitoringClaimHigh
+        exp_alerts:
+          - exp_labels: {namespace: monitoring, persistentvolumeclaim: grafana, severity: warning}
+            exp_annotations:
+              summary: grafana exceeds 80% of its storage request
+  - name: An unavailable scrape must persist for five minutes
+    interval: 1m
+    input_series:
+      - series: 'up{job="loki",instance="loki:3100"}'
+        values: '1 0x7'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: ScrapeFailed
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: ScrapeFailed
+        exp_alerts:
+          - exp_labels: {job: loki, instance: "loki:3100", severity: critical}
+            exp_annotations:
+              summary: Scraping loki at loki:3100 failed

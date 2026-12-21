@@ -1,0 +1,64 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: monitoring-grafana
+  namespace: flux-system
+spec:
+  values:
+    datasources:
+      datasources.yaml:
+        apiVersion: 1
+        prune: true
+        datasources:
+          - name: Prometheus
+            type: prometheus
+            uid: prometheus
+            url: http://prometheus-server
+            access: proxy
+            isDefault: true
+            editable: false
+            jsonData:
+              timeInterval: 60s
+              httpMethod: POST
+          - name: Loki
+            type: loki
+            uid: loki
+            url: http://loki:3100
+            access: proxy
+            editable: false
+            jsonData:
+              maxLines: 500
+              derivedFields:
+                - name: TraceID
+                  matcherRegex: '[Tt]race[_-]?[Ii][Dd][" ]*[:=][" ]*([a-fA-F0-9]{32})'
+                  datasourceUid: tempo
+                  url: '$${__value.raw}'
+                  urlDisplayLabel: Open trace
+          - name: Tempo
+            type: tempo
+            uid: tempo
+            url: http://tempo:3200
+            access: proxy
+            editable: false
+            jsonData:
+              tracesToLogsV2:
+                datasourceUid: loki
+                spanStartTimeShift: -2m
+                spanEndTimeShift: 2m
+                tags:
+                  - {key: k8s.namespace.name, value: namespace}
+                  - {key: k8s.container.name, value: container}
+                filterByTraceID: true
+                filterBySpanID: false
+              tracesToMetrics:
+                datasourceUid: prometheus
+                spanStartTimeShift: -5m
+                spanEndTimeShift: 5m
+                tags:
+                  - {key: k8s.namespace.name, value: namespace}
+                  - {key: k8s.pod.name, value: pod}
+                queries:
+                  - name: CPU cores
+                    query: 'sum(rate(container_cpu_usage_seconds_total{$${__tags}}[5m]))'
+                  - name: Memory
+                    query: 'sum(container_memory_working_set_bytes{$${__tags}})'

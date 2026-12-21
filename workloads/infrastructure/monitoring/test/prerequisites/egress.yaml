@@ -1,0 +1,47 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: keycloak
+  namespace: monitoring
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: grafana}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock: {cidr: 157.90.253.252/32}
+      ports: [{port: 443}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kubernetes-api
+  namespace: monitoring
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: [prometheus, alloy, kube-state-metrics]
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock: {cidr: 157.90.237.186/32}
+      ports: [{port: 6443}]
+    - to:
+        - ipBlock: {cidr: 10.43.0.1/32}
+      ports: [{port: 443}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kubelet
+  namespace: monitoring
+spec:
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: prometheus}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock: {cidr: 157.90.237.186/32}
+      ports: [{port: 10250}]

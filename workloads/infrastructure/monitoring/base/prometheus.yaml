@@ -1,0 +1,121 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: monitoring-prometheus
+  namespace: flux-system
+spec:
+  interval: 15m
+  timeout: 10m
+  releaseName: prometheus
+  targetNamespace: monitoring
+  install:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+  upgrade:
+    remediation:
+      retries: 2
+  chart:
+    spec:
+      chart: prometheus
+      version: "31.3.1"
+      sourceRef:
+        kind: HelmRepository
+        name: prometheus-community
+  values:
+    rbac:
+      create: false
+    configmapReload:
+      prometheus:
+        resources:
+          requests: {cpu: 10m, memory: 32Mi}
+          limits: {memory: 64Mi}
+    server:
+      replicaCount: 1
+      strategy: {type: Recreate}
+      global:
+        scrape_interval: 60s
+        scrape_timeout: 10s
+        evaluation_interval: 60s
+      retention: 7d
+      retentionSize: 8GB
+      extraArgs:
+        query.max-concurrency: "4"
+        query.max-samples: "5000000"
+      persistentVolume:
+        enabled: true
+        storageClass: local-path
+        size: 10Gi
+        annotations:
+          helm.sh/resource-policy: keep
+      resources:
+        requests: {cpu: 250m, memory: 640Mi}
+        limits: {memory: 1536Mi}
+      alertmanagers:
+        - static_configs:
+            - targets: ["prometheus-alertmanager:9093"]
+    alertmanager:
+      enabled: true
+      replicaCount: 1
+      automountServiceAccountToken: false
+      persistence:
+        enabled: true
+        storageClass: local-path
+        size: 1Gi
+      resources:
+        requests: {cpu: 25m, memory: 64Mi}
+        limits: {memory: 128Mi}
+      configmapReload:
+        resources:
+          requests: {cpu: 10m, memory: 32Mi}
+          limits: {memory: 64Mi}
+      config:
+        route:
+          receiver: internal
+          group_by: [alertname, namespace]
+          group_wait: 30s
+          group_interval: 5m
+          repeat_interval: 4h
+        receivers:
+          - name: internal
+    prometheus-pushgateway:
+      enabled: false
+    kube-state-metrics:
+      enabled: true
+      replicas: 1
+      collectors: [nodes, pods, deployments, statefulsets, daemonsets, persistentvolumeclaims, namespaces]
+      metricAllowlist:
+        - kube_node_status_condition
+        - kube_node_status_allocatable
+        - kube_pod_status_phase
+        - kube_pod_container_status_restarts_total
+        - kube_pod_container_status_waiting_reason
+        - kube_pod_container_status_ready
+        - kube_pod_container_resource_requests
+        - kube_deployment_spec_replicas
+        - kube_deployment_status_replicas_available
+        - kube_statefulset_status_replicas_ready
+        - kube_daemonset_status_number_ready
+        - kube_persistentvolumeclaim_resource_requests_storage_bytes
+        - kube_persistentvolumeclaim_status_phase
+        - kube_namespace_status_phase
+      resources:
+        requests: {cpu: 30m, memory: 64Mi}
+        limits: {memory: 128Mi}
+    prometheus-node-exporter:
+      enabled: true
+      fullnameOverride: node-exporter
+      hostNetwork: false
+      hostPID: false
+      extraArgs:
+        - --collector.disable-defaults
+        - --collector.cpu
+        - --collector.meminfo
+        - --collector.filesystem
+        - --collector.diskstats
+        - --collector.loadavg
+        - --collector.textfile
+        - --collector.textfile.directory=/metrics
+      resources:
+        requests: {cpu: 25m, memory: 32Mi}
+        limits: {memory: 96Mi}

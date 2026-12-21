@@ -1,0 +1,128 @@
+// Use one API reader per container without mounting host logs.
+discovery.kubernetes "apps" {
+	role = "pod"
+
+	namespaces {
+		names = ["default", "cloud-native-pg", "keycloak", "kortexa-cms"]
+	}
+}
+
+// Remove per-port metadata so all ports of a container share one log target.
+discovery.relabel "logs" {
+	targets = discovery.kubernetes.apps.targets
+
+	rule {
+		source_labels = ["__meta_kubernetes_pod_phase"]
+		regex         = "Running"
+		action        = "keep"
+	}
+
+	rule {
+		source_labels = ["__meta_kubernetes_namespace"]
+		target_label  = "namespace"
+	}
+
+	rule {
+		source_labels = ["__meta_kubernetes_pod_container_name"]
+		target_label  = "container"
+	}
+
+	rule {
+		source_labels = ["__meta_kubernetes_pod_name"]
+		target_label  = "pod"
+	}
+
+	rule {
+		action = "labelkeep"
+		regex  = "namespace|container|pod|__meta_kubernetes_(namespace|pod_(container_name|name|uid))"
+	}
+}
+
+loki.source.kubernetes "apps" {
+	targets    = discovery.relabel.logs.output
+	forward_to = [loki.process.apps.receiver]
+}
+
+loki.process "apps" {
+	// Avoid indexing short-lived pod names or trace IDs.
+	stage.structured_metadata {
+		values = {pod = "pod"}
+	}
+
+	stage.label_drop {
+		values = ["pod"]
+	}
+
+	stage.drop {
+		expression          = `(?i)(^|[[:space:]])(debug|trace)[[:space:]]|"(level|severity|loglevel)"\s*:\s*"(debug|trace)"`
+		drop_counter_reason = "verbose"
+	}
+
+	stage.drop {
+		expression          = "(GET|HEAD) /(healthz?|readyz?|livez?|ping|metrics)([ /?]|$)"
+		drop_counter_reason = "probes"
+	}
+
+	stage.drop {
+		longer_than         = "32KB"
+		drop_counter_reason = "oversize"
+	}
+
+	stage.replace {
+		expression = "(?i)Bearer ([A-Za-z0-9._~+/-]+=*)"
+		replace    = "[redacted]"
+	}
+	forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+	endpoint {
+		url        = "http://loki:3100/loki/api/v1/push"
+		batch_size = "256KiB"
+	}
+}
+
+// Applications send traces only. Prometheus owns metrics and the pod reader owns logs.
+otelcol.receiver.otlp "apps" {
+	grpc {
+		endpoint = "0.0.0.0:4317"
+	}
+
+	http {
+		endpoint = "0.0.0.0:4318"
+	}
+
+	output {
+		traces = [otelcol.processor.memory_limiter.traces.input]
+	}
+}
+
+otelcol.processor.memory_limiter "traces" {
+	check_interval = "1s"
+	limit          = "256MiB"
+	spike_limit    = "64MiB"
+
+	output {
+		traces = [otelcol.processor.batch.traces.input]
+	}
+}
+
+otelcol.processor.batch "traces" {
+	timeout             = "5s"
+	send_batch_size     = 256
+	send_batch_max_size = 512
+
+	output {
+		traces = [otelcol.exporter.otlp.tempo.input]
+	}
+}
+
+otelcol.exporter.otlp "tempo" {
+	client {
+		endpoint = "tempo:4317"
+
+		tls {
+			insecure = true
+		}
+	}
+}

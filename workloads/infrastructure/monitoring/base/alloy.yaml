@@ -1,0 +1,55 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: monitoring-alloy
+  namespace: flux-system
+spec:
+  interval: 15m
+  timeout: 10m
+  releaseName: alloy
+  targetNamespace: monitoring
+  install:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+  upgrade:
+    remediation:
+      retries: 2
+  chart:
+    spec:
+      chart: alloy
+      version: "1.17.0"
+      sourceRef:
+        kind: HelmRepository
+        name: grafana
+  values:
+    crds: {create: false}
+    rbac: {create: false}
+    controller:
+      type: deployment
+      replicas: 1
+      updateStrategy: {type: Recreate}
+    configReloader:
+      resources:
+        requests: {cpu: 10m, memory: 32Mi}
+        limits: {memory: 64Mi}
+    alloy:
+      configMap:
+        create: false
+        name: monitoring-alloy
+        key: config.alloy
+      extraArgs: [--disable-reporting]
+      extraPorts:
+        - {name: otlp-grpc, port: 4317, targetPort: 4317, protocol: TCP}
+        - {name: otlp-http, port: 4318, targetPort: 4318, protocol: TCP}
+      resources:
+        requests: {cpu: 100m, memory: 128Mi}
+        limits: {memory: 384Mi}
+      securityContext:
+        allowPrivilegeEscalation: false
+        runAsNonRoot: true
+        runAsUser: 65534
+        capabilities:
+          drop: [ALL]
+        seccompProfile:
+          type: RuntimeDefault
