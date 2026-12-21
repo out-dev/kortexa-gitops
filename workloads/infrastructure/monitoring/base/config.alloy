@@ -44,13 +44,19 @@ loki.source.kubernetes "apps" {
 }
 
 loki.process "apps" {
+	// A new API reader can receive days of history. Limit replay to recent logs.
+	stage.drop {
+		older_than          = "30m"
+		drop_counter_reason = "stale"
+	}
+
 	// Avoid indexing short-lived pod names or trace IDs.
 	stage.structured_metadata {
 		values = {pod = "pod"}
 	}
 
 	stage.label_drop {
-		values = ["pod"]
+		values = ["pod", "instance"]
 	}
 
 	stage.drop {
