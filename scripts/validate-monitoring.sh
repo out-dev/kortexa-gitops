@@ -8,22 +8,37 @@ umask 077
 work=$(mktemp -d)
 # Remove only the temporary directory created by this invocation.
 trap 'rm -rf -- "$work"' EXIT
-# Select the test overlay tracked by Flux.
+# Select one of the two cluster overlays tracked by Flux.
+stage=${1:-test}
+# Reject unknown names before resolving repository paths.
+if [[ "$stage" != test && "$stage" != production ]]; then
+  # Report the supported invocation.
+  echo "Usage: $0 [test|production]" >&2
+  # Stop before rendering the wrong environment.
+  exit 2
+fi
+# Locate the shared chart configurations.
 base=workloads/infrastructure/monitoring
-# Check both roots and the nested paths referenced by the test reconcilers.
-for path in clusters/test clusters/production workloads/infrastructure/postgres/test/store "$base/test/public"; do
+# Check both roots and the selected cluster's nested reconcilers.
+for path in clusters/test clusters/production "workloads/infrastructure/postgres/$stage/store" "$base/$stage/public"; do
   # Ensure shared edits preserve all existing resources.
   kubectl kustomize "$path" >/dev/null
 done
 # Read repository URLs from the prerequisites applied by Flux.
-kubectl kustomize "$base/test/prerequisites" > "$work/pre.yaml"
+kubectl kustomize "$base/$stage/prerequisites" > "$work/pre.yaml"
 # Include all patches before extracting Helm values.
-kubectl kustomize "$base/test" > "$work/releases.yaml"
+kubectl kustomize "$base/$stage" > "$work/releases.yaml"
+# Ensure the credentials come from the selected cluster.
+STAGE="$stage" yq -Ne 'select(.kind == "ExternalSecret" and .metadata.name == "grafana-credentials") | .spec.secretStoreRef.name == (strenv(STAGE) + "-postgres-vault")' "$work/pre.yaml" >/dev/null
 # Fail if dashboards cannot be parsed or the expected set is incomplete.
 yq -Ne 'select(.metadata.name == "monitoring-dashboards").data' "$work/releases.yaml" |
   yq -e '[.[] | from_json | .uid] | unique | length == 8' - >/dev/null
-# Validate the actual Alloy file mounted by the chart.
-alloy validate "$base/base/config.alloy"
+# Extract the exact Alloy program supplied by Kustomize.
+yq -Ne 'select(.kind == "ConfigMap" and .metadata.name == "monitoring-alloy").data."config.alloy"' "$work/releases.yaml" > "$work/config.alloy"
+# Honor any environment-specific log namespace list.
+namespaces=$(yq -Nr 'select(.kind == "HelmRelease" and .spec.releaseName == "alloy").spec.values.alloy.extraEnv[]? | select(.name == "LOG_NAMESPACES").value' "$work/releases.yaml")
+# Validate the program with the selected environment.
+LOG_NAMESPACES="$namespaces" alloy validate "$work/config.alloy"
 
 # Verify each pinned release against its published templates and schema.
 for release in prometheus grafana loki tempo alloy; do
