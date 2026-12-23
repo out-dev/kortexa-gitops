@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 900" fill="none">
+  <defs>
+    <linearGradient id="glass" x2=".8" y2="1">
+      <stop stop-color="#52d9ff" stop-opacity=".2"/><stop offset=".48" stop-color="#178eff" stop-opacity=".03"/><stop offset="1" stop-color="#6561fc" stop-opacity=".36"/>
+    </linearGradient>
+    <linearGradient id="edge" x2=".83" y2=".65">
+      <stop stop-color="#24597d"/><stop offset=".45" stop-color="#7dfaff"/><stop offset="1" stop-color="#757bfa"/>
+    </linearGradient>
+    <linearGradient id="stone" x2="1" y2=".3">
+      <stop stop-color="#060e1e"/><stop offset=".7" stop-color="#132c4a"/><stop offset="1" stop-color="#26517a"/>
+    </linearGradient>
+    <linearGradient id="ice" x2=".4" y2="1">
+      <stop stop-color="#3784dc" stop-opacity=".3"/><stop offset=".62" stop-color="#28c4ff" stop-opacity=".3"/><stop offset="1" stop-color="#3ffaff"/>
+    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#7fffff"/><stop offset=".13" stop-color="#00deff" stop-opacity=".88"/><stop offset=".5" stop-color="#177ae4" stop-opacity=".42"/><stop offset="1" stop-color="#4367ce" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse">
+      <path d="M0 26V0H26" stroke="#90d5ff" stroke-width=".8" opacity=".42"/>
+    </pattern>
+    <filter id="soft"><feGaussianBlur stdDeviation="3"/></filter>
+    <g id="node" stroke="none"><circle r="19" fill="url(#light)"/><circle r="3" fill="#95ffff"/></g>
+    <g id="block">
+      <path fill="#081120" d="M-145 0 0 54 145 0v400h-290Z"/>
+      <path fill="url(#stone)" opacity=".6" d="M0 54 145 0v400H0Z"/>
+      <path fill="url(#stone)" stroke="#508ac1" stroke-width=".6" d="M-145 0 0-54 145 0 0 54Z"/>
+      <path stroke="url(#edge)" d="M-145 0 0 54 145 0M0 54v300"/>
+    </g>
+    <g id="box" stroke="url(#edge)" stroke-linejoin="round">
+      <path fill="url(#glass)" d="M-180-174 0-240 180-174V93L0 159-180 93Z"/>
+      <path d="M-180-174 0-108 180-174M0-108v267M-180 93 0 27 180 93M0 27v-267"/>
+    </g>
+    <g id="rail" stroke="#75ceff" stroke-width=".8">
+      <path fill="url(#glass)" d="M-600 0H620v56H-600z"/>
+      <path fill="url(#grid)" d="M-600 0H620v56H-600z"/>
+      <path d="M-600-53H620m0 85H-600M-97-53V55M172-53V55M364-53V55M-300-53V55"/>
+      <use xlink:href="#node" x="-97" y="-53"/><use xlink:href="#node" x="172" y="-53"/>
+    </g>
+  </defs>
+  <g transform="translate(515 421)">
+    <g opacity=".42" filter="url(#soft)">
+      <use xlink:href="#box" transform="translate(-302 -88) scale(.66)"/>
+      <use xlink:href="#box" transform="translate(352 -152) scale(.9)"/>
+      <use xlink:href="#block" x="385" y="-56"/>
+      <use xlink:href="#block" x="-398" y="221"/>
+    </g>
+    <use xlink:href="#block" x="-264" y="34"/>
+    <use xlink:href="#block" x="204" y="156"/>
+    <use xlink:href="#block" x="-24" y="232"/>
+    <use xlink:href="#rail" transform="translate(0 26) skewY(20)" opacity=".48"/>
+    <ellipse rx="420" ry="335" fill="url(#light)" opacity=".64"/>
+    <use xlink:href="#box" transform="scale(1.33)" opacity=".6"/>
+    <use xlink:href="#node" x="-240" y="-232"/><use xlink:href="#node" x="240" y="-232"/><use xlink:href="#node" y="-319"/>
+    <use xlink:href="#box"/>
+    <use xlink:href="#box" transform="translate(54 32) scale(.83)" opacity=".8"/>
+    <use xlink:href="#rail" transform="translate(0 54) skewY(-20)" opacity=".82"/>
+    <use xlink:href="#block" x="335" y="254"/>
+    <use xlink:href="#box" transform="translate(-44 60) scale(.84)" opacity=".6"/>
+    <g stroke="#a9faff" stroke-width="1.5">
+      <path fill="url(#ice)" d="M-100-106 0-143 100-106V55L0 92-100 55Z"/>
+      <path fill="url(#ice)" d="M-100-106 0-143 100-106 0-69Z"/>
+      <path fill="url(#glass)" d="M0-69 100-106V55L0 92Z"/>
+      <path d="M0-69V92M-100 55 0 18 100 55" stroke-width=".7"/>
+    </g>
+    <path fill="url(#grid)" transform="skewY(20)" d="M-100-69H0V92h-100Z"/>
+    <path fill="url(#grid)" transform="skewY(-20)" d="M0-69H100V92H0Z"/>
+    <ellipse cy="67" rx="162" ry="74" fill="url(#light)" style="mix-blend-mode:screen"/>
+    <use xlink:href="#node" y="-69"/><use xlink:href="#node" y="92"/>
+  </g>
+</svg>

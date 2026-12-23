@@ -172,11 +172,11 @@ Complete these steps in test before repeating them in production. Promote the sa
 
 ### Enable the Kortexa login theme
 
-The image makes `kortexa` available. Keycloak keeps the current login theme until a realm administrator changes it. Enable and verify it in test first, then repeat in production.
+The image sets `KC_SPI_THEME__DEFAULT=kortexa`. This covers native administrator sign-in on `master` and every realm without an explicit theme. The account, admin, email and welcome directories inherit the original Keycloak parents. Check these parent names again on Keycloak upgrades. Verify both the native login and the application login in test before promoting to production.
 
-1. Sign in to the [test Admin Console](https://iam-test.kortexa.eu/admin/) or [production Admin Console](https://iam.kortexa.eu/admin/).
+1. Open the [test Admin Console](https://iam-test.kortexa.eu/admin/) or [production Admin Console](https://iam.kortexa.eu/admin/) in a private window. Check the wordmark, artwork, password toggle and form before signing in. Check that the console scripts and account console still load.
 2. Use the realm selector to switch to **kortexa**. Leave the **master** realm unchanged.
-3. Go to **Realm settings → Themes → Login theme**. Record the current selection for rollback, choose **kortexa** and click **Save**. Leave the account, admin and email themes unchanged.
+3. Check **Realm settings → Themes → Login theme**. Both the default selection and **kortexa** use the branded sign-in. Only change an explicit override when intended. Choose **keycloak.v2** to force stock login on a realm.
 4. In a private browser window, sign in to the [test account console](https://iam-test.kortexa.eu/realms/kortexa/account/) on test or [Outline](https://know.kortexa.eu) on production. Confirm the Kortexa logo and styling appear. Complete sign-in, including any configured MFA, and verify the redirect back to the selected application.
 
 If `kortexa` is missing from the list, confirm every Keycloak replica is running the published image digest. If only one application still shows another theme, check its client-level **Login theme** override. Keep production caching enabled.
