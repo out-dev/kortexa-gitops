@@ -22,7 +22,7 @@ replacements:
     targets:
       - select:
           kind: Ingress
-          name: cognee-ui
+          name: cognee-ui|cognee-browser-api
         fieldPaths: [spec.rules.0.host]
   - source:
       kind: ConfigMap

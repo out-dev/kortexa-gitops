@@ -6,7 +6,7 @@ metadata:
 spec:
   podSelector: {}
   policyTypes: [Ingress, Egress]
-  # Only operators using port-forward need access, including for registration.
+  # Keep the base private. The UI component grants Traefik access separately.
   ingress: []
   egress:
     - to:

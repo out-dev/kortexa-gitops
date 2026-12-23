@@ -311,6 +311,22 @@ Open [the private API docs](http://127.0.0.1:8000/docs) through the tunnel. Regi
 
 Restrict Kubernetes port-forward permissions to trusted operators. Register through the tunnel separately in each stage. Close the tunnel when finished. Leave the default superuser password unset.
 
+### Cognee administrator
+
+Use an interactive PowerShell 7 terminal at the root of `kortexa-gitops` with `kubectl` and the target kubeconfig in `$HOME/.kube/kortexa-<stage>.yaml`. The operator needs permission to check the node and run a command in the Cognee API pod. The script checks the node before it prompts. It uses the private Kubernetes connection directly. No port-forward or GitHub workflow is needed.
+
+Run the test command first. Choose a dedicated email that has not been registered in that environment. Enter a unique password of at least 16 characters twice at the hidden prompts and save it in your password manager. Wait for `Administrator created.` and verify sign-in before repeating in production with a different password.
+
+```powershell
+# Create the test administrator on ubuntu-16gb-nbg1-0.
+.\scripts\New-CogneeAdmin.ps1 -Stage test
+
+# After checking test, create the production administrator on ubuntu-16gb-nbg1-1.
+.\scripts\New-CogneeAdmin.ps1 -Stage production
+```
+
+Cognee stores the password hash in the selected environment's database. Keep administrator passwords out of GitHub, shell arguments and deployment configuration. The script creates an active, verified superuser. It leaves existing accounts unchanged and cannot reset passwords or promote regular users.
+
 ### Cognee web UI
 
 The test overlay enables [knowledge-test.kortexa.eu](https://knowledge-test.kortexa.eu). Sign in with your registered email and password. Replace the development credentials prefilled by the upstream login form. Cognee handles login directly.
@@ -318,6 +334,8 @@ The test overlay enables [knowledge-test.kortexa.eu](https://knowledge-test.kort
 The `ui` component uses the same release as the API. The browser sends requests to its own HTTPS origin. Traefik routes selected paths to the API and all other requests to the UI. Keep registration, password recovery, Swagger, OpenAPI and detailed health private. Never route the entire `/api/v1` or `/api/v1/auth` prefix to the backend. Only Traefik may reach either service. The UI can resolve DNS and reach its own balancer on HTTPS for server-side requests. Keep `SITE_HOST` and `BALANCER_CIDR` aligned with DNS and the TLS listener. The API restarts when enabling secure cookies.
 
 Check Flux readiness, HTTP redirection, TLS and the login form after each rollout. Confirm `/api/runtime-config` reports the correct HTTPS origin, `/api/v1/datasets` requires authentication and an empty POST to `/api/v1/auth/register` cannot reach Cognee. Verify `/health/detailed` and `/openapi.json` are unavailable publicly. Verify an unrelated pod cannot reach `cognee.cognee.svc:8000`. To withdraw the site, remove its `../ui` component and `cognee-site` generator together and reconcile the stage. Private access and the data volume remain available.
+
+### Cognee maintenance
 
 After a vault change, check the ExternalSecret refresh time and restart the deployment to pick up the new environment. Before upgrades, stop writes and take a consistent offline backup of the entire claim, preserving the signing secret separately. Flux skips pruning the namespace and PVC. Node loss or PVC deletion can still destroy local data. Verify recovery on isolated storage with the original image and embedding model before changing production. Changing embedding models requires reindexing.
 

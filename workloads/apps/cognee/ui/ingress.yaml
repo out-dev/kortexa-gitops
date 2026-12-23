@@ -18,6 +18,8 @@ metadata:
   name: cognee-ui
   namespace: cognee
   annotations:
+    # Keep the UI fallback below the exact /health route regardless of rule length.
+    traefik.ingress.kubernetes.io/router.priority: "1"
     traefik.ingress.kubernetes.io/router.middlewares: cognee-external-https@kubernetescrd
 spec:
   ingressClassName: traefik
@@ -31,6 +33,20 @@ spec:
               service:
                 name: cognee-ui
                 port: {name: http}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cognee-browser-api
+  namespace: cognee
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: cognee-external-https@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: cognee.invalid
+      http:
+        paths:
           # Only the basic check is public. Detailed checks call billable models.
           - path: /health
             pathType: Exact
