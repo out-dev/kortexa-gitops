@@ -24,7 +24,7 @@ After PostgreSQL is ready, verify the vault entries, DNS and TLS for [test](docs
 
 For the [Kortexa login theme](docs/operator-setup.md#kortexa-login-theme), publish the image to GHCR and verify the pull secret before deploying. Release the pinned digest to test first, then promote the same digest to production.
 
-To [enable the theme](docs/operator-setup.md#enable-the-kortexa-login-theme), select the `kortexa` realm in the [test](https://iam-test.kortexa.eu/admin/) or [production](https://iam.kortexa.eu/admin/) Admin Console. Choose **Realm settings → Themes → Login theme → kortexa** and click **Save**. Each environment has its own setting.
+The [Kortexa login theme](docs/operator-setup.md#enable-the-kortexa-login-theme) is the image default for application and native administrator sign-in. Verify both logins in test before promoting the same digest. Explicit realm and client choices take precedence.
 
 ## Kortexa CMS
 
