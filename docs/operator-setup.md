@@ -309,23 +309,28 @@ In another terminal, confirm `GET http://127.0.0.1:8000/health` returns 200 and 
 
 Open [the private API docs](http://127.0.0.1:8000/docs) through the tunnel. Register a regular account with email and a unique password at `POST /api/v1/auth/register`. Use the email as `username` in the login form at `POST /api/v1/auth/login`. Confirm a signed-in dataset request succeeds. For automation, create a named key at `POST /api/v1/auth/api-keys`, store the returned key immediately in a password manager and use the `X-Api-Key` header. Verify a non-sensitive test entry can be remembered and recalled after a pod restart. Reconnect the tunnel after restart.
 
-Restrict Kubernetes port-forward permissions to trusted operators. Register through the tunnel separately in each stage. Close the tunnel when finished. Leave the default superuser password unset.
+Restrict Kubernetes port-forward permissions to trusted operators. Register regular accounts through the tunnel separately in each stage. Close the tunnel when finished. Reserve the administrator email for startup.
 
 ### Cognee administrator
 
-Use an interactive PowerShell 7 terminal at the root of `kortexa-gitops` with `kubectl` and the target kubeconfig in `$HOME/.kube/kortexa-<stage>.yaml`. The operator needs permission to check the node and run a command in the Cognee API pod. The script checks the node before it prompts. It uses the private Kubernetes connection directly. No port-forward or GitHub workflow is needed.
+In [kortexa-config](https://github.com/out-dev/kortexa-config/blob/main/README.md#cognee-credentials), set `COGNEE_DEFAULT_USER_EMAIL` and `COGNEE_DEFAULT_USER_PASSWORD` as environment secrets for the selected vault in the table above. Use an unregistered email and a strong password unique to that environment. Run **Run - Sync Azure Key Vault secrets** for test first. Check that both mappings succeeded before proceeding.
 
-Run the test command first. Choose a dedicated email that has not been registered in that environment. Enter a unique password of at least 16 characters twice at the hidden prompts and save it in your password manager. Wait for `Administrator created.` and verify sign-in before repeating in production with a different password.
+The `cognee` ExternalSecret reads `cognee-default-user-email` and `cognee-default-user-password`. The API alone receives `DEFAULT_USER_EMAIL` and `DEFAULT_USER_PASSWORD` through its existing Secret reference. On first startup Cognee provisions the built-in superuser. For an existing deployment, wait for the next successful refresh after the sync, then restart the API once. The restart briefly interrupts the API.
 
-```powershell
-# Create the test administrator on ubuntu-16gb-nbg1-0.
-.\scripts\New-CogneeAdmin.ps1 -Stage test
-
-# After checking test, create the production administrator on ubuntu-16gb-nbg1-1.
-.\scripts\New-CogneeAdmin.ps1 -Stage production
+```bash
+# Check the node against the selected environment before restarting anything.
+kubectl get nodes
+# Confirm the last successful refresh is later than the vault sync and Ready is True.
+kubectl -n cognee get externalsecret cognee -o 'custom-columns=REFRESH:.status.refreshTime,READY:.status.conditions[?(@.type=="Ready")].status'
+# List only the generated key names and verify both DEFAULT_USER entries are present.
+kubectl -n cognee get secret cognee -o go-template='{{range $key, $_ := .data}}{{println $key}}{{end}}'
+# Restart the API to load the synchronized environment.
+kubectl -n cognee rollout restart deployment/cognee
+# Wait for the new pod to pass its readiness check.
+kubectl -n cognee rollout status deployment/cognee --timeout=15m
 ```
 
-Cognee stores the password hash in the selected environment's database. Keep administrator passwords out of GitHub, shell arguments and deployment configuration. The script creates an active, verified superuser. It leaves existing accounts unchanged and cannot reset passwords or promote regular users.
+Verify sign-in on the test site before repeating the procedure for production. [Cognee initializes the password once](https://docs.cognee.ai/setup-configuration/security#default-user-credentials). A new secret value cannot overwrite an existing password, rename an account or promote a registered user. For password changes, sign in and use `PATCH /api/v1/users/me` through the private API. Update the recovery credentials in the selected vault environment afterwards.
 
 ### Cognee web UI
 
