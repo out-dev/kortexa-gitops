@@ -1,0 +1,17 @@
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: test-cognee
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 1m
+  timeout: 15m
+  dependsOn:
+    - name: test-pg-store
+  path: ./workloads/apps/cognee/test
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  prune: true
+  wait: true

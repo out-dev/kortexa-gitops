@@ -274,6 +274,45 @@ After the merge, select the test cluster context. Confirm `flux-system`, `test-p
 
 Flux leaves the namespace, both storage claims and `database/outline` in place. Removing the managed role declaration does not revoke an existing PostgreSQL login. Keep recovery keys secure. Review the old test login, Keycloak client and DNS record separately.
 
+## Cognee
+
+Each cluster runs the [Cognee REST API](https://docs.cognee.ai/api-reference/introduction) on port 8000. Files, SQLite, LanceDB and the Ladybug graph live under `/cognee-storage` on a 10 GiB local-path claim. Keep one replica with `Recreate` so two pods never write to the same embedded databases. The `pg-store` dependency provides access to Key Vault. Cognee needs no PostgreSQL login.
+
+| Stage | Node | Vault | Flux Kustomization |
+| --- | --- | --- | --- |
+| test | `ubuntu-16gb-nbg1-0` | `kv-kortexa-test-a70f7e40` | `test-cognee` |
+| production | `ubuntu-16gb-nbg1-1` | `kv-kortexa-prod-55d4dc4b` | `production-cognee` |
+
+1. Verify node capacity for the claim, image and up to 4 GiB of pod memory. Check network policy enforcement, cluster DNS and outbound HTTPS to the Azure OpenAI resource and `openaipublic.blob.core.windows.net` for the first tokenizer download. The egress policy allows public IPv4 HTTPS. Private endpoints need a separate network and policy review.
+2. [Verify the Foundry deployments](https://github.com/out-dev/kortexa-cluster/blob/main/docs/workload-runbook.md#verify-cognee-models). Match the bootstrap `foundry.openai_endpoint` to the stage's `cognee-foundry` ConfigMap. Cognee uses `text-embedding-3-large` with 3072 dimensions. Reindex any existing data embedded with another model or dimension before cutover. The same account serves `gpt-6.2-sol` for structured extraction and chat within the EU data zone. Both requests use API version `2024-10-21`. Azure receives input for chat and embeddings. Follow the [vault mappings](https://github.com/out-dev/kortexa-config/blob/main/README.md#cognee-credentials) and run **Run - Sync Azure Key Vault secrets** for the selected vault before enabling its Flux entry.
+3. Both roots reconcile from `main`. For a staged rollout, merge the shared files, test store and test root first. Merge the production store and root after the test checks pass. Merging both roots together activates both stages together.
+4. Select only the intended kubeconfig. Use `stage=production` for the production checks. Verify the node and confirm both Kustomizations are Ready at the intended Git revision.
+
+```bash
+# Select the stage matching the current kubeconfig.
+stage=test
+# Check the node against the table before accessing the application.
+kubectl get nodes
+# Inspect the shared vault store and Cognee reconciliation status.
+kubectl -n flux-system get kustomizations "$stage-pg-store" "$stage-cognee"
+# Wait for the selected vault to supply the required settings.
+kubectl -n cognee wait --for=condition=Ready externalsecret/cognee --timeout=5m
+# Wait for the database migrations and startup probe to finish.
+kubectl -n cognee rollout status deployment/cognee --timeout=15m
+# Verify a bound claim, one ready pod, a ClusterIP service and the isolation policy.
+kubectl -n cognee get pvc,pod,service,networkpolicy
+# Keep the tunnel bound to this workstation's loopback interface.
+kubectl -n cognee port-forward --address 127.0.0.1 service/cognee 8000:8000
+```
+
+In another terminal, confirm `GET http://127.0.0.1:8000/health` returns 200 and anonymous `GET /api/v1/datasets` returns 401. Call `GET /health/detailed` once and check that all components are healthy. This makes billable model requests. Kubernetes probes use the local health check only.
+
+Open [the private API docs](http://127.0.0.1:8000/docs) through the tunnel. Register a regular account with email and a unique password at `POST /api/v1/auth/register`. Use the email as `username` in the login form at `POST /api/v1/auth/login`. Confirm a signed-in dataset request succeeds. For automation, create a named key at `POST /api/v1/auth/api-keys`, store the returned key immediately in a password manager and use the `X-Api-Key` header. Verify a non-sensitive test entry can be remembered and recalled after a pod restart. Reconnect the tunnel after restart.
+
+Restrict Kubernetes port-forward permissions to trusted operators. Registration is open to callers who can reach the API. NetworkPolicy blocks inbound pod traffic and there is no public ingress or default superuser password. Verify an unrelated pod cannot reach `cognee.cognee.svc:8000`. Close the tunnel when finished.
+
+After a vault change, check the ExternalSecret refresh time and restart the deployment to pick up the new environment. Before upgrades, stop writes and take a consistent offline backup of the entire claim, preserving the signing secret separately. Flux skips pruning the namespace and PVC. Node loss or PVC deletion can still destroy local data. Verify recovery on isolated storage with the original image and embedding model before changing production. Changing embedding models requires reindexing.
+
 ## Test monitoring
 
 1. Select `ubuntu-16gb-nbg1-0` and complete the [node checks](https://github.com/out-dev/kortexa-cluster/blob/main/docs/monitoring-readiness.md). Verify DNS and the [egress policies](../workloads/infrastructure/monitoring/test/prerequisites/egress.yaml) against the test node and load balancer.

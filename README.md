@@ -36,6 +36,10 @@ The test CMS also provisions the [Orchard training database](docs/operator-setup
 
 Outline runs only in [production](https://know.kortexa.eu). After production Keycloak and PostgreSQL are ready, [configure Outline](docs/operator-setup.md#outline) and sync the production vault before enabling the app in Flux. One Outline pod runs with a private Redis sidecar, persistent local storage and a dedicated database in the existing PostgreSQL cluster.
 
+## Cognee
+
+Test and production each run one private Cognee API in the `cognee` namespace. Each instance stores files and embedded databases on a separate local volume and uses the stage's [Foundry account and models](https://github.com/out-dev/kortexa-cluster/blob/main/docs/operator-setup.md#microsoft-foundry-for-cognee). After both models, External Secrets and the vault store are ready, [sync both secrets](https://github.com/out-dev/kortexa-config/blob/main/README.md#cognee-credentials) and follow the [Cognee rollout](docs/operator-setup.md#cognee) to verify test before production. Access is through `kubectl port-forward`.
+
 ## Monitoring
 
 After Keycloak and the [Grafana vault mappings](https://github.com/out-dev/kortexa-config/blob/main/README.md#grafana-credentials) are ready, review [test](docs/operator-setup.md#test-monitoring) and [production](docs/operator-setup.md#production-monitoring) independently before merging to `main`. Flux reconciles each cluster's namespace, policies and credentials before the five releases. Only Grafana has a public route in [test](https://monitoring-test.kortexa.eu) and [production](https://monitoring.kortexa.eu). The [runbook](docs/monitoring.md) covers verification, alerts, upgrades and recovery.
