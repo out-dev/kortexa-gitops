@@ -38,7 +38,9 @@ Outline runs only in [production](https://know.kortexa.eu). After production Key
 
 ## Cognee
 
-Test and production each run one private Cognee API in the `cognee` namespace. Each instance stores files and embedded databases on a separate local volume and uses the stage's [Foundry account and models](https://github.com/out-dev/kortexa-cluster/blob/main/docs/operator-setup.md#microsoft-foundry-for-cognee). After both models, External Secrets and the vault store are ready, [sync both secrets](https://github.com/out-dev/kortexa-config/blob/main/README.md#cognee-credentials) and follow the [Cognee rollout](docs/operator-setup.md#cognee) to verify test before production. Access is through `kubectl port-forward`.
+Sign in to [Cognee test](https://knowledge-test.kortexa.eu) with a Cognee account. [Register through a private tunnel](docs/operator-setup.md#cognee) before first use. Production currently uses the private tunnel for all access.
+
+Each cluster stores files and embedded databases on a separate local volume and uses the stage's [Foundry account and models](https://github.com/out-dev/kortexa-cluster/blob/main/docs/operator-setup.md#microsoft-foundry-for-cognee). After both models, External Secrets and the vault store are ready, [sync both secrets](https://github.com/out-dev/kortexa-config/blob/main/README.md#cognee-credentials) and verify test before production.
 
 ## Monitoring
 

@@ -309,7 +309,15 @@ In another terminal, confirm `GET http://127.0.0.1:8000/health` returns 200 and 
 
 Open [the private API docs](http://127.0.0.1:8000/docs) through the tunnel. Register a regular account with email and a unique password at `POST /api/v1/auth/register`. Use the email as `username` in the login form at `POST /api/v1/auth/login`. Confirm a signed-in dataset request succeeds. For automation, create a named key at `POST /api/v1/auth/api-keys`, store the returned key immediately in a password manager and use the `X-Api-Key` header. Verify a non-sensitive test entry can be remembered and recalled after a pod restart. Reconnect the tunnel after restart.
 
-Restrict Kubernetes port-forward permissions to trusted operators. Registration is open to callers who can reach the API. NetworkPolicy blocks inbound pod traffic and there is no public ingress or default superuser password. Verify an unrelated pod cannot reach `cognee.cognee.svc:8000`. Close the tunnel when finished.
+Restrict Kubernetes port-forward permissions to trusted operators. Register through the tunnel separately in each stage. Close the tunnel when finished. Leave the default superuser password unset.
+
+### Cognee web UI
+
+The test overlay enables [knowledge-test.kortexa.eu](https://knowledge-test.kortexa.eu). Sign in with your registered email and password. Replace the development credentials prefilled by the upstream login form. Cognee handles login directly.
+
+The `ui` component uses the same release as the API. The browser sends requests to its own HTTPS origin. Traefik routes selected paths to the API and all other requests to the UI. Keep registration, password recovery, Swagger, OpenAPI and detailed health private. Never route the entire `/api/v1` or `/api/v1/auth` prefix to the backend. Only Traefik may reach either service. The UI can resolve DNS and reach its own balancer on HTTPS for server-side requests. Keep `SITE_HOST` and `BALANCER_CIDR` aligned with DNS and the TLS listener. The API restarts when enabling secure cookies.
+
+Check Flux readiness, HTTP redirection, TLS and the login form after each rollout. Confirm `/api/runtime-config` reports the correct HTTPS origin, `/api/v1/datasets` requires authentication and an empty POST to `/api/v1/auth/register` cannot reach Cognee. Verify `/health/detailed` and `/openapi.json` are unavailable publicly. Verify an unrelated pod cannot reach `cognee.cognee.svc:8000`. To withdraw the site, remove its `../ui` component and `cognee-site` generator together and reconcile the stage. Private access and the data volume remain available.
 
 After a vault change, check the ExternalSecret refresh time and restart the deployment to pick up the new environment. Before upgrades, stop writes and take a consistent offline backup of the entire claim, preserving the signing secret separately. Flux skips pruning the namespace and PVC. Node loss or PVC deletion can still destroy local data. Verify recovery on isolated storage with the original image and embedding model before changing production. Changing embedding models requires reindexing.
 
