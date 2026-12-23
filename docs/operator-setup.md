@@ -329,7 +329,7 @@ Cognee stores the password hash in the selected environment's database. Keep adm
 
 ### Cognee web UI
 
-The test overlay enables [knowledge-test.kortexa.eu](https://knowledge-test.kortexa.eu). Sign in with your registered email and password. Replace the development credentials prefilled by the upstream login form. Cognee handles login directly.
+Open [knowledge-test.kortexa.eu](https://knowledge-test.kortexa.eu/local-login) for test or [knowledge.kortexa.eu](https://knowledge.kortexa.eu/local-login) for production. Replace both development examples in the login form with the email and password for the selected environment. Cognee handles login directly. The public registration link cannot create accounts.
 
 The `ui` component uses the same release as the API. The browser sends requests to its own HTTPS origin. Traefik routes selected paths to the API and all other requests to the UI. Keep registration, password recovery, Swagger, OpenAPI and detailed health private. Never route the entire `/api/v1` or `/api/v1/auth` prefix to the backend. Only Traefik may reach either service. The UI can resolve DNS and reach its own balancer on HTTPS for server-side requests. Keep `SITE_HOST` and `BALANCER_CIDR` aligned with DNS and the TLS listener. The API restarts when enabling secure cookies.
 
