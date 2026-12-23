@@ -6,3 +6,4 @@ resources:
 components:
   - ./cms
   - ./monitoring
+  - ../../store/cognee

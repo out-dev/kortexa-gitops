@@ -10,3 +10,4 @@ resources:
   - kortexa-cms.yaml
   - outline.yaml
   - monitoring.yaml
+  - cognee.yaml

@@ -1,0 +1,104 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cognee
+  namespace: cognee
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: cognee
+  template:
+    metadata:
+      labels:
+        app: cognee
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: cognee
+          image: cognee/cognee:1.6.18@sha256:49a758d7480889a40f3430f480f61ea38550ce8a3fb1c3ad7140d23aea10a7d2
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: cognee-foundry
+            - secretRef:
+                name: cognee
+          env:
+            - name: ENABLE_BACKEND_ACCESS_CONTROL
+              value: "true"
+            - name: REQUIRE_AUTHENTICATION
+              value: "true"
+            - name: HASH_API_KEY
+              value: "true"
+            - name: TELEMETRY_DISABLED
+              value: "true"
+            - name: LLM_PROVIDER
+              value: azure
+            - name: LLM_MODEL
+              value: azure/gpt-6.2-sol
+            - name: LLM_API_VERSION
+              value: "2024-10-21"
+            # Cognee's OpenAI embedding adapter routes azure/<deployment> to Azure.
+            - name: EMBEDDING_PROVIDER
+              value: openai
+            - name: EMBEDDING_ENDPOINT
+              value: $(LLM_ENDPOINT)
+            - name: EMBEDDING_MODEL
+              value: azure/text-embedding-3-large
+            - name: EMBEDDING_API_VERSION
+              value: "2024-10-21"
+            - name: EMBEDDING_DIMENSIONS
+              value: "3072"
+            - name: TIKTOKEN_CACHE_DIR
+              value: /cognee-storage/tiktoken
+            # Bound the per-dataset graph buffer and cached database workers.
+            - name: KUZU_BUFFER_POOL_SIZE
+              value: "268435456"
+            - name: DATABASE_MAX_LRU_CACHE_SIZE
+              value: "2"
+          startupProbe:
+            httpGet: &health
+              path: /health
+              port: http
+            periodSeconds: 10
+            failureThreshold: 60
+            timeoutSeconds: 8
+          readinessProbe:
+            httpGet: *health
+            periodSeconds: 30
+            timeoutSeconds: 8
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 30
+            failureThreshold: 5
+          resources:
+            requests:
+              cpu: 250m
+              memory: 1Gi
+            limits:
+              cpu: "2"
+              memory: 4Gi
+          volumeMounts:
+            - name: storage
+              mountPath: /cognee-storage
+      volumes:
+        - name: storage
+          persistentVolumeClaim:
+            claimName: cognee
