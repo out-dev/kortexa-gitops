@@ -1,0 +1,44 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cognee-traefik
+  namespace: cognee
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values: [cognee, cognee-ui]
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {app.kubernetes.io/name: traefik}
+      ports:
+        - {protocol: TCP, port: http}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cognee-ui
+  namespace: cognee
+spec:
+  podSelector:
+    matchLabels: {app: cognee-ui}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+    # Server-side UI routes use the same HTTPS origin as the browser.
+    - to:
+        - ipBlock:
+            cidr: 192.0.2.1/32
+      ports: [{protocol: TCP, port: 443}]

@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cognee
+  namespace: cognee
+spec:
+  template:
+    spec:
+      containers:
+        - name: cognee
+          env:
+            - name: SITE_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: cognee-site
+                  key: SITE_HOST
+            - name: UI_APP_URL
+              value: https://$(SITE_HOST)
+            - name: AUTH_TOKEN_COOKIE_SECURE
+              value: "true"
+            # Only Traefik can reach this pod over the cluster network.
+            - name: FORWARDED_ALLOW_IPS
+              value: "*"

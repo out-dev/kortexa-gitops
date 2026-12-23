@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cognee-ui
+  namespace: cognee
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cognee-ui
+  template:
+    metadata:
+      labels:
+        app: cognee-ui
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: ui
+          image: cognee/cognee-ui:1.6.18@sha256:dff9347003f6a3974e480387fe0281f8d94bd1d792e86b2cd89ed27970e05257
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: HOSTNAME
+              value: "0.0.0.0"
+            - name: SITE_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: cognee-site
+                  key: SITE_HOST
+            - name: COGNEE_BACKEND_URL
+              value: https://$(SITE_HOST)
+          readinessProbe:
+            httpGet:
+              path: /api/runtime-config
+              port: http
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cognee-ui
+  namespace: cognee
+spec:
+  type: ClusterIP
+  selector:
+    app: cognee-ui
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http

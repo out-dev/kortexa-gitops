@@ -1,0 +1,79 @@
+# Hetzner terminates TLS and redirects plaintext HTTP to HTTPS.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: external-https
+  namespace: cognee
+spec:
+  headers:
+    customRequestHeaders:
+      X-Forwarded-Proto: https
+    contentTypeNosniff: true
+    frameDeny: true
+    referrerPolicy: same-origin
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cognee-ui
+  namespace: cognee
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: cognee-external-https@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: cognee.invalid
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: cognee-ui
+                port: {name: http}
+          # Only the basic check is public. Detailed checks call billable models.
+          - path: /health
+            pathType: Exact
+            backend: &api
+              service:
+                name: cognee
+                port: {name: http}
+          # Keep registration, password recovery and the API docs off the public router.
+          - {path: /api/v1/auth/login, pathType: Exact, backend: *api}
+          - {path: /api/v1/auth/logout, pathType: Exact, backend: *api}
+          - {path: /api/v1/auth/refresh, pathType: Exact, backend: *api}
+          - {path: /api/v1/auth/me, pathType: Exact, backend: *api}
+          - {path: /api/v1/users/me, pathType: Exact, backend: *api}
+          - {path: /api/v1/settings, pathType: Exact, backend: *api}
+          - {path: /api/v1/agents/list, pathType: Exact, backend: *api}
+          - {path: /api/v1/agents/create, pathType: Exact, backend: *api}
+          - {path: /api/v1/agents/connections, pathType: Exact, backend: *api}
+          - {path: /api/v1/llm/custom-prompt, pathType: Exact, backend: *api}
+          - {path: /api/v1/llm/infer-schema, pathType: Exact, backend: *api}
+          - {path: /api/v1/auth/api-keys, pathType: Prefix, backend: *api}
+          - {path: /api/v1/datasets, pathType: Prefix, backend: *api}
+          - {path: /api/v1/add, pathType: Prefix, backend: *api}
+          - {path: /api/v1/remember, pathType: Prefix, backend: *api}
+          - {path: /api/v1/recall, pathType: Prefix, backend: *api}
+          - {path: /api/v1/search, pathType: Prefix, backend: *api}
+          - {path: /api/v1/cognify, pathType: Prefix, backend: *api}
+          - {path: /api/v1/memify, pathType: Prefix, backend: *api}
+          - {path: /api/v1/improve, pathType: Prefix, backend: *api}
+          - {path: /api/v1/forget, pathType: Prefix, backend: *api}
+          - {path: /api/v1/delete, pathType: Prefix, backend: *api}
+          - {path: /api/v1/update, pathType: Prefix, backend: *api}
+          - {path: /api/v1/sessions, pathType: Prefix, backend: *api}
+          - {path: /api/v1/schema, pathType: Prefix, backend: *api}
+          - {path: /api/v1/visualize, pathType: Prefix, backend: *api}
+          - {path: /api/v1/configuration, pathType: Prefix, backend: *api}
+          - {path: /api/v1/permissions, pathType: Prefix, backend: *api}
+          - {path: /api/v1/ontologies, pathType: Prefix, backend: *api}
+          - {path: /api/v1/skills, pathType: Prefix, backend: *api}
+          - {path: /api/v1/provenance, pathType: Prefix, backend: *api}
+          - {path: /api/v1/activity, pathType: Prefix, backend: *api}
+          - {path: /api/v1/conflicts, pathType: Prefix, backend: *api}
+          - {path: /api/v1/proposals, pathType: Prefix, backend: *api}
+          - {path: /api/v1/integrations, pathType: Prefix, backend: *api}
+          - {path: /api/v1/sync, pathType: Prefix, backend: *api}
+          - {path: /api/v1/responses, pathType: Prefix, backend: *api}
+          - {path: /api/v1/validate, pathType: Prefix, backend: *api}
