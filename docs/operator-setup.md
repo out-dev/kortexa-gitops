@@ -226,7 +226,7 @@ Use the same tested digest in production. For later releases change only the dig
 
 ### Kortexa website database
 
-After Flux reconciles the test CMS, check that `kubectl -n cloud-native-pg get database kortexa-website` reports `APPLIED=true`. Create the website tenant manually in Orchard using PostgreSQL at `kortexa-pg-rw.cloud-native-pg.svc:5432`, database `kortexa_website`, login `kortexa_cms` and the environment's CMS database password from Key Vault. Leave the table prefix empty because the website has its own database.
+Verify test before production. After Flux reconciles the CMS in each cluster, check that `kubectl -n cloud-native-pg get database kortexa-website` reports `APPLIED=true`. Create the website tenant manually in Orchard using PostgreSQL at `kortexa-pg-rw.cloud-native-pg.svc:5432`, database `kortexa_website`, login `kortexa_cms` and the environment's CMS database password from Key Vault. Leave the table prefix empty because the website has its own database.
 
 ### Orchard tenant removal
 
