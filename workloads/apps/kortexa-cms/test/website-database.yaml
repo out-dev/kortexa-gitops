@@ -1,0 +1,13 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: kortexa-website
+  namespace: cloud-native-pg
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  name: kortexa_website
+  owner: kortexa_cms
+  databaseReclaimPolicy: retain
+  cluster:
+    name: kortexa-pg
