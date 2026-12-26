@@ -44,6 +44,8 @@ spec:
                   key: password
             - name: CMS_PROXY_NETWORK
               value: 10.42.0.0/16
+            - name: OrchardCore__OrchardCore_Tenants__TenantRemovalAllowed
+              value: "true"
           startupProbe:
             httpGet:
               path: /health/live
