@@ -30,8 +30,6 @@ The [Kortexa login theme](docs/operator-setup.md#enable-the-kortexa-login-theme)
 
 Both sites use the Blank recipe. Sign in to [test](https://cms-test.kortexa.eu/Admin) or [production](https://cms.kortexa.eu/Admin). After PostgreSQL and External Secrets are ready, sync the CMS credentials, enable the database components, deploy the verified private image and complete [private setup](docs/operator-setup.md#kortexa-cms). Enable Traefik only after verification. Release test before production.
 
-The test CMS also provisions the [Orchard training database](docs/operator-setup.md#orchard-training-database) `orchard-tentant-training`. Verify it after Flux reconciles the test CMS.
-
 ## Outline
 
 Outline runs only in [production](https://know.kortexa.eu). After production Keycloak and PostgreSQL are ready, [configure Outline](docs/operator-setup.md#outline) and sync the production vault before enabling the app in Flux. One Outline pod runs with a private Redis sidecar, persistent local storage and a dedicated database in the existing PostgreSQL cluster.

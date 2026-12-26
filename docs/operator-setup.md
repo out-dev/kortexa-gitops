@@ -228,12 +228,6 @@ Use the same tested digest in production. For later releases change only the dig
 
 After Flux reconciles each CMS deployment, sign in as an administrator on Default and open **Multi-Tenancy → Tenants**. Verify that Remove is available for a disabled or uninitialized tenant. Disable a running tenant before removing it.
 
-### Orchard training database
-
-Only the test CMS overlay provisions `orchard-tentant-training` on `kortexa-pg`. The existing `kortexa_cms` login owns it. Orchard AutoSetup still initializes only the Default tenant.
-
-After `test-kortexa-cms` reconciles the new revision, run `kubectl -n cloud-native-pg get database orchard-tentant-training` on test. In [test pgAdmin](https://pgadmin-test.kortexa.eu), refresh **Servers → kortexa-pg → Databases** and confirm the database owner is `kortexa_cms`.
-
 ## Outline
 
 Only production runs Outline. Prepare the production client and vault before enabling Outline on `main`. A missing database password can block the shared PostgreSQL credentials reconciliation.
