@@ -136,13 +136,13 @@ Open [production pgAdmin](https://pgadmin.kortexa.eu) using the production pgAdm
 4. Verify that `https://iam.kortexa.eu/realms/master/.well-known/openid-configuration` returns the issuer `https://iam.kortexa.eu/realms/master`. Sign in at `https://iam.kortexa.eu/admin/`, create and verify a permanent administrator, then delete the temporary account. Bootstrap credentials only initialize the account.
 5. For database password rotation, wait for both `keycloak-db` ExternalSecrets in `cloud-native-pg` and `keycloak` to sync and the PostgreSQL role to reconcile before restarting Keycloak. Repeat the issuer and login checks.
 
-## Kortexa login theme
+## Kortexa Keycloak themes
 
-The [Keycloak image](../workloads/apps/keycloak/image/Dockerfile) adds the unpacked `themes/kortexa/` directory to `/opt/keycloak/themes/kortexa/` on the existing Keycloak 26.8.2 build. The login theme inherits `keycloak.v2` templates and adds CSS and a local logo. Keep the existing `start` arguments and production cache defaults. No provider JAR or realm import is needed.
+The [Keycloak image](../workloads/apps/keycloak/image/Dockerfile) installs `themes/kortexa/` under `/opt/keycloak/themes/` on Keycloak 26.8.2. The login and admin themes inherit `keycloak.v2`. The build copies the login wordmark and illustration into the admin resources as well. The admin script selects PatternFly's dark styles independently of the browser preference. Keep the existing `start` arguments and production cache defaults. No provider JAR or realm import is needed.
 
 ### Publish the image
 
-When changing the CSS, increment the `?v=` value on `css/kortexa.css` in [theme.properties](../workloads/apps/keycloak/image/themes/kortexa/login/theme.properties). This lets returning browsers fetch the new stylesheet while keeping production caching enabled.
+When changing CSS or JavaScript, increment the file's `?v=` value in the [login](../workloads/apps/keycloak/image/themes/kortexa/login/theme.properties) or [admin](../workloads/apps/keycloak/image/themes/kortexa/admin/theme.properties) theme properties so returning browsers fetch the update.
 
 Merge the theme files to `main` before updating the image pins. From a clean checkout of that revision, use Docker Buildx with GHCR package write access. Run in Bash at the repository root.
 
@@ -170,12 +170,22 @@ Complete these steps in test before repeating them in production. Promote the sa
 2. Set the `images` digest in the same Kustomization to the published `sha256:…` index. The image override maps `quay.io/keycloak/keycloak` to `ghcr.io/out-dev/kortexa-keycloak`. The Deployment must reference `keycloak-registry` under `imagePullSecrets`. Render both cluster roots and both Keycloak directories with `kubectl kustomize`. Confirm only the intended stage changes, then merge to `main`.
 3. On the selected runner context, check that `flux get kustomizations` shows `flux-system` and `test-keycloak` or `production-keycloak` Ready at the merged revision. Run `kubectl -n keycloak rollout status deployment/keycloak` and `kubectl -n keycloak get pods -l app=keycloak -o custom-columns=NAME:.metadata.name,READY:.status.containerStatuses[*].ready,IMAGE:.spec.containers[*].image`. Verify every replica is Ready and uses the selected digest. Repeat the issuer check for that stage.
 
+### Verify the Kortexa admin theme
+
+The image sets `KC_SPI_THEME__DEFAULT=kortexa` for existing and new realms. Realm-specific settings take precedence.
+
+1. Sign in at `/admin/master/console/` on the selected host. Open **Manage realms** and check **Realm settings → Themes → Admin theme** for every realm, including `master`.
+2. Leave the default or **kortexa** selected. For any other selection, record the realm and previous value, choose **kortexa** and click **Save**. Leave the other theme settings unchanged.
+3. Open `/admin/<realm>/console/` directly for each realm with an authorized account. Switching realms inside the master console keeps the original console's theme. Verify the Kortexa wordmark, welcome panel, realm navigation, a table and a settings form. Check that the stylesheet, script and images load without errors.
+
+For rollback, restore any recorded **Admin theme** selections before reverting the image digest. To temporarily use the stock console on the themed image, select **keycloak.v2** and reload the realm's console.
+
 ### Enable the Kortexa login theme
 
-The image sets `KC_SPI_THEME__DEFAULT=kortexa`. This covers native administrator sign-in on `master` and every realm without an explicit theme. The account, admin, email and welcome directories inherit the original Keycloak parents. Check these parent names again on Keycloak upgrades. Verify both the native login and the application login in test before promoting to production.
+The image default covers native administrator sign-in on `master` and every realm without an explicit login theme. The account, email and welcome directories inherit the original Keycloak parents. Check the parent names again on Keycloak upgrades. Verify both the native login and the application login in test before promoting to production.
 
 1. Open the [test Admin Console](https://iam-test.kortexa.eu/admin/) or [production Admin Console](https://iam.kortexa.eu/admin/) in a private window. Check the wordmark, artwork, password toggle and form before signing in. Check that the console scripts and account console still load.
-2. Use the realm selector to switch to **kortexa**. Leave the **master** realm unchanged.
+2. Switch to **kortexa**. Leave the **master** login settings unchanged.
 3. Check **Realm settings → Themes → Login theme**. Both the default selection and **kortexa** use the branded sign-in. Only change an explicit override when intended. Choose **keycloak.v2** to force stock login on a realm.
 4. In a private browser window, sign in to the [test account console](https://iam-test.kortexa.eu/realms/kortexa/account/) on test or [Outline](https://know.kortexa.eu) on production. Confirm the Kortexa logo and styling appear. Complete sign-in, including any configured MFA, and verify the redirect back to the selected application.
 

@@ -1,0 +1,158 @@
+/* Keep PatternFly's component states and semantic status colors. */
+:root {
+    color-scheme: dark;
+    --kx-background: #080f1d;
+    --kx-panel: #111d2e;
+    --kx-ink: #f4f7fc;
+    --kx-muted: #c4d2e5;
+    --kx-border: #34445e;
+    --kx-cyan: #00e5f0;
+    --kx-hover: #74faff;
+
+    --pf-v5-global--FontFamily--text: "Segoe UI", system-ui, sans-serif;
+    --pf-v5-global--FontFamily--heading: var(--pf-v5-global--FontFamily--text);
+    --pf-v5-global--BackgroundColor--100: var(--kx-panel);
+    --pf-v5-global--BackgroundColor--150: #15243a;
+    --pf-v5-global--BackgroundColor--200: var(--kx-background);
+    --pf-v5-global--BackgroundColor--300: #192d45;
+    --pf-v5-global--BackgroundColor--400: #213650;
+    --pf-v5-global--BorderColor--100: var(--kx-border);
+    --pf-v5-global--BorderColor--200: var(--kx-border);
+    --pf-v5-global--BorderColor--300: #526785;
+    --pf-v5-global--Color--100: var(--kx-ink);
+    --pf-v5-global--Color--200: var(--kx-muted);
+    --pf-v5-global--active-color--100: var(--kx-cyan);
+    --pf-v5-global--primary-color--100: var(--kx-cyan);
+    --pf-v5-global--link--Color: var(--kx-cyan);
+    --pf-v5-global--link--Color--hover: var(--kx-hover);
+    --pf-v5-global--link--Color--visited: #a4a1ff;
+    --pf-v5-global--disabled-color--200: #2b3b51;
+
+    /* Tables, menus and page sections reapply these surface-specific tokens. */
+    --pf-v5-global--BackgroundColor--light-100: var(--kx-panel);
+    --pf-v5-global--BackgroundColor--light-200: var(--kx-background);
+    --pf-v5-global--BackgroundColor--light-300: var(--kx-background);
+    --pf-v5-global--BackgroundColor--dark-100: var(--kx-background);
+    --pf-v5-global--BackgroundColor--dark-300: var(--kx-background);
+    --pf-v5-global--BorderColor--dark-100: var(--kx-border);
+    --pf-v5-global--BorderColor--light-100: var(--kx-border);
+    --pf-v5-global--Color--dark-100: var(--kx-ink);
+    --pf-v5-global--Color--dark-200: var(--kx-muted);
+    --pf-v5-global--primary-color--dark-100: var(--kx-cyan);
+    --pf-v5-global--primary-color--light-100: var(--kx-cyan);
+    --pf-v5-global--link--Color--dark: var(--kx-cyan);
+    --pf-v5-global--link--Color--dark--hover: var(--kx-hover);
+}
+
+body .keycloak__loading-container,
+.pf-v5-c-masthead,
+.pf-v5-c-masthead .pf-v5-c-toolbar {
+    background-color: var(--kx-background);
+    color: var(--kx-ink);
+}
+.pf-v5-c-masthead {
+    border-bottom: 1px solid var(--kx-border);
+}
+.pf-v5-c-page__sidebar {
+    background-color: var(--kx-background);
+    border-inline-end: 1px solid var(--kx-border);
+}
+.pf-v5-c-nav__section-title:not(:has(.pf-v5-c-label)) {
+    color: var(--kx-muted);
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    font-weight: 650;
+    font-size: .78rem;
+}
+.pf-v5-c-nav__link.pf-m-current {
+    background-color: #103044;
+    color: var(--kx-cyan);
+    font-weight: 600;
+}
+.pf-v5-c-title,
+.pf-v5-c-content h1 {
+    letter-spacing: -.025em;
+    font-weight: 650;
+}
+.pf-v5-c-button {
+    --pf-v5-c-button--BorderRadius: 6px;
+    --pf-v5-c-button--m-primary--Color: var(--kx-background);
+    --pf-v5-c-button--m-primary--BackgroundColor: var(--kx-cyan);
+    --pf-v5-c-button--m-primary--hover--BackgroundColor: var(--kx-hover);
+    --pf-v5-c-button--m-primary--focus--BackgroundColor: var(--kx-hover);
+    --pf-v5-c-button--m-primary--active--BackgroundColor: var(--kx-hover);
+}
+.pf-v5-c-button.pf-m-primary {
+    font-weight: 650;
+}
+:focus-visible {
+    outline-color: var(--kx-cyan);
+}
+
+/* Master uses a tabbed dashboard. Other realms use a standalone welcome panel. */
+.pf-v5-c-page__main-section:has(> .pf-v5-l-grid .keycloak__dashboard_welcome_tab) {
+    margin: 24px;
+}
+.pf-v5-l-grid:has(> .keycloak__dashboard_welcome_tab) {
+    /* Cancel the inherited margin utility inside the padded panel. */
+    margin-inline-start: 0 !important;
+}
+.pf-v5-c-page__main-section:has(> .pf-v5-l-grid .keycloak__dashboard_welcome_tab),
+.pf-v5-c-empty-state:has(.keycloak__dashboard_icon) {
+    padding: clamp(24px, 4vw, 64px);
+    border: 1px solid var(--kx-border);
+    border-radius: 10px;
+    background: linear-gradient(90deg, var(--kx-background) 44%, transparent 74%),
+                url("../img/architecture.svg") right center / 56% auto no-repeat,
+                radial-gradient(ellipse at 86% 54%, #152c4b, var(--kx-background) 65%);
+}
+.pf-v5-c-empty-state:has(.keycloak__dashboard_icon) {
+    justify-content: flex-start;
+    text-align: start;
+    min-height: 360px;
+}
+.pf-v5-c-empty-state__content:has(.keycloak__dashboard_icon),
+.pf-v5-l-grid .keycloak__dashboard_welcome_tab {
+    max-width: min(52%, 34rem);
+    color: var(--kx-muted);
+    line-height: 1.65;
+}
+img.keycloak__dashboard_icon {
+    content: url("../img/logo.svg");
+    width: 44px;
+    margin-bottom: 16px;
+}
+.pf-v5-c-empty-state__content:has(.keycloak__dashboard_icon) h1,
+.pf-v5-c-title[data-testid="welcomeTitle"] {
+    color: var(--kx-ink);
+    font-size: clamp(2rem, 3.2vw, 3.5rem);
+    font-weight: 700;
+    letter-spacing: -.045em;
+    overflow-wrap: anywhere;
+}
+.pf-v5-l-grid:has(> .keycloak__dashboard_welcome_tab) .pf-v5-c-action-list {
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.keycloak__dashboard_welcome_tab ~ .pf-v5-c-action-list > * {
+    margin: 0;
+}
+@media (max-width: 760px) {
+    .pf-v5-c-page__main-section:has(> .pf-v5-l-grid .keycloak__dashboard_welcome_tab) {
+        margin: 12px;
+    }
+    .pf-v5-c-page__main-section:has(> .pf-v5-l-grid .keycloak__dashboard_welcome_tab),
+    .pf-v5-c-empty-state:has(.keycloak__dashboard_icon) {
+        min-height: auto;
+        padding: 20px;
+        background: var(--kx-background);
+    }
+    .pf-v5-c-empty-state__content:has(.keycloak__dashboard_icon),
+    .pf-v5-l-grid .keycloak__dashboard_welcome_tab {
+        max-width: 100%;
+    }
+    img.keycloak__pageheader_brand {
+        height: 26px;
+    }
+}
