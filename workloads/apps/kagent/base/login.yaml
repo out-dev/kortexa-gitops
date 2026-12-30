@@ -1,0 +1,17 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: kagent-login
+  namespace: kagent
+spec:
+  refreshInterval: 15m
+  target:
+    name: kagent-login
+    template:
+      engineVersion: v2
+      data:
+        users: 'kortexa_admin:{{ .password | bcrypt }}'
+  data:
+    - secretKey: password
+      remoteRef:
+        key: kagent-admin-password

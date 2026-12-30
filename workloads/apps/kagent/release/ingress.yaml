@@ -1,0 +1,46 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: login
+  namespace: kagent
+spec:
+  basicAuth:
+    secret: kagent-login
+    realm: kagent
+    removeHeader: true
+---
+# Hetzner terminates TLS and redirects plaintext HTTP to HTTPS.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: external-https
+  namespace: kagent
+spec:
+  headers:
+    customRequestHeaders:
+      X-Forwarded-Proto: https
+      X-User-Id: ""
+      X-Agent-Name: ""
+    contentTypeNosniff: true
+    frameDeny: true
+    referrerPolicy: same-origin
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: kagent
+  namespace: kagent
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: kagent-external-https@kubernetescrd,kagent-login@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: kagent.invalid
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: kagent-ui
+                port: {number: 8080}

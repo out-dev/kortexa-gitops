@@ -10,3 +10,6 @@ resources:
   - kortexa-cms.yaml
   - monitoring.yaml
   - cognee.yaml
+  - agentgateway.yaml
+  - kagent.yaml
+  - skillhub.yaml

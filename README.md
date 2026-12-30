@@ -42,6 +42,10 @@ Sign in to [Cognee test](https://knowledge-test.kortexa.eu/local-login) or [Cogn
 
 Each cluster stores files and embedded databases on a separate local volume and uses the stage's [Foundry account and models](https://github.com/out-dev/kortexa-cluster/blob/main/docs/operator-setup.md#microsoft-foundry-for-cognee). After both models, External Secrets and the vault store are ready, [sync all four settings](https://github.com/out-dev/kortexa-config/blob/main/README.md#cognee-credentials) and verify test before production.
 
+## Kagent, Agentgateway and SkillHub
+
+After CloudNativePG, External Secrets and Foundry are ready, sync the [vault mappings](https://github.com/out-dev/kortexa-config/blob/main/README.md#kagent-agentgateway-and-skillhub) for each cluster. Review the [public routes and verification steps](docs/operator-setup.md#kagent-agentgateway-and-skillhub) before merging. Each application has a dedicated PostgreSQL database and a separate local `kortexa_admin` login. Kagent sends model requests through Agentgateway.
+
 ## Monitoring
 
 After Keycloak and the [Grafana vault mappings](https://github.com/out-dev/kortexa-config/blob/main/README.md#grafana-credentials) are ready, review [test](docs/operator-setup.md#test-monitoring) and [production](docs/operator-setup.md#production-monitoring) independently before merging to `main`. Flux reconciles each cluster's namespace, policies and credentials before the five releases. Only Grafana has a public route in [test](https://monitoring-test.kortexa.eu) and [production](https://monitoring.kortexa.eu). The [runbook](docs/monitoring.md) covers verification, alerts, upgrades and recovery.

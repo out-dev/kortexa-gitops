@@ -1,0 +1,96 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: kagent
+  namespace: flux-system
+spec:
+  interval: 1h
+  url: oci://ghcr.io/kagent-dev/kagent/helm/kagent
+  ref:
+    # Chart 0.10.7
+    digest: sha256:b3c52625e511823cf474cfdc15757eb75286a2db0d09beb36a980acad40e4950
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kagent
+  namespace: flux-system
+spec:
+  interval: 15m
+  timeout: 10m
+  releaseName: kagent
+  targetNamespace: kagent
+  chartRef:
+    kind: OCIRepository
+    name: kagent
+  install:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+  upgrade:
+    remediation:
+      retries: 2
+  dependsOn:
+    - name: kagent-crds
+  # Flux appends +digest to OCI chart versions. Kubernetes labels cannot contain "+".
+  commonMetadata:
+    labels:
+      app.kubernetes.io/version: "0.10.7"
+  values:
+    tag: "0.10.7"
+    database:
+      postgres:
+        bundled: {enabled: false}
+        urlFile: /etc/kagent-db/url
+        pool:
+          maxConns: 10
+    controller:
+      volumes:
+        - name: postgres
+          secret:
+            secretName: kagent-postgres
+      volumeMounts:
+        - name: postgres
+          mountPath: /etc/kagent-db
+          readOnly: true
+    rbac:
+      namespaces: [kagent]
+    providers:
+      default: openAI
+      openAI:
+        model: gpt-6.2-sol
+        apiKeySecretRef: kagent-gateway
+        apiKeySecretKey: OPENAI_API_KEY
+        config:
+          baseUrl: http://agentgateway.agentgateway.svc.cluster.local:4000/v1
+          apiFormat: responses
+    # Start with a chat agent that has no tools or cluster management privileges.
+    kmcp: {enabled: false}
+    kagent-tools: {enabled: false}
+    grafana-mcp: {enabled: false}
+    k8s-agent: {enabled: false}
+    kgateway-agent: {enabled: false}
+    istio-agent: {enabled: false}
+    promql-agent: {enabled: false}
+    observability-agent: {enabled: false}
+    argo-rollouts-agent: {enabled: false}
+    helm-agent: {enabled: false}
+    cilium-policy-agent: {enabled: false}
+    cilium-manager-agent: {enabled: false}
+    cilium-debug-agent: {enabled: false}
+    extraObjects:
+      - apiVersion: kagent.dev/v1alpha2
+        kind: Agent
+        metadata:
+          name: kortexa-chat
+          namespace: kagent
+        spec:
+          description: Chat with the stage's Foundry model through Agentgateway.
+          type: Declarative
+          declarative:
+            runtime: go
+            modelConfig: default-model-config
+            systemMessage: You are a helpful assistant. You have no tools or access to cluster resources.

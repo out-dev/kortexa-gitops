@@ -1,0 +1,31 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - target:
+      kind: Cluster
+      name: kortexa-pg
+    patch: |-
+      - op: add
+        path: /spec/managed/roles/-
+        value:
+          name: kagent
+          ensure: present
+          login: true
+          passwordSecret:
+            name: kagent-db
+      - op: add
+        path: /spec/managed/roles/-
+        value:
+          name: agentgateway
+          ensure: present
+          login: true
+          passwordSecret:
+            name: agentgateway-db
+      - op: add
+        path: /spec/managed/roles/-
+        value:
+          name: skillhub
+          ensure: present
+          login: true
+          passwordSecret:
+            name: skillhub-db

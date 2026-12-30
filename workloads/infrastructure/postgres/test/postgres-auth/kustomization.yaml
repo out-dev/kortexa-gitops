@@ -6,3 +6,14 @@ resources:
 
 components:
   - ./cms
+  - ../../postgres-auth/agent-apps
+patches:
+  - target:
+      kind: ExternalSecret
+      name: "(kagent|agentgateway|skillhub)-db"
+    patch: |-
+      - op: add
+        path: /spec/secretStoreRef
+        value:
+          kind: ClusterSecretStore
+          name: test-postgres-vault

@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agentgateway
+  namespace: agentgateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: agentgateway}
+  template:
+    metadata:
+      labels: {app: agentgateway}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: agentgateway
+          image: cr.agentgateway.dev/agentgateway:v1.8.1@sha256:d6298255637ec9712b02287d7eb097dc419dd2093b0946567714b51838b9b695
+          args: ["-f", "/etc/agentgateway/config.yaml"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: http
+              containerPort: 4000
+            - name: readiness
+              containerPort: 15021
+          env:
+            - name: AZURE_RESOURCE_NAME
+              valueFrom:
+                configMapKeyRef:
+                  name: agentgateway
+                  key: AZURE_RESOURCE_NAME
+          envFrom:
+            - secretRef:
+                name: agentgateway
+          volumeMounts:
+            - name: login
+              mountPath: /etc/agentgateway-login
+              readOnly: true
+            - name: config
+              mountPath: /etc/agentgateway
+              readOnly: true
+          readinessProbe:
+            httpGet:
+              path: /healthz/ready
+              port: readiness
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 30
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 512Mi}
+      volumes:
+        - name: login
+          secret:
+            secretName: agentgateway-login
+        - name: config
+          configMap:
+            name: agentgateway
+            items:
+              - key: config.yaml
+                path: config.yaml

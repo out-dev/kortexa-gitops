@@ -346,6 +346,38 @@ Check Flux readiness, HTTP redirection, TLS and the login form after each rollou
 
 After a vault change, check the ExternalSecret refresh time and restart the deployment to pick up the new environment. Before upgrades, stop writes and take a consistent offline backup of the entire claim, preserving the signing secret separately. Flux skips pruning the namespace and PVC. Node loss or PVC deletion can still destroy local data. Verify recovery on isolated storage with the original image and embedding model before changing production. Changing embedding models requires reindexing.
 
+## Kagent, Agentgateway and SkillHub
+
+Both cluster roots follow `main`. Merging the rollout enables both environments. Check the test cluster first, then repeat every check on production with its own kubeconfig and vault.
+
+| Application | Test | Production | Login for `kortexa_admin` |
+| --- | --- | --- | --- |
+| Kagent | [agents-test](https://agents-test.kortexa.eu/) | [agents](https://agents.kortexa.eu/) | Traefik Basic Auth with `kagent-admin-password` |
+| Agentgateway | [agentsgate-test](https://agentsgate-test.kortexa.eu/ui/) | [agentsgate](https://agentsgate.kortexa.eu/ui/) | Gateway Basic Auth with `agentgateway-admin-password` |
+| SkillHub | [skills-test](https://skills-test.kortexa.eu/) | [skills](https://skills.kortexa.eu/) | Local account initialized with `skillhub-admin-password` |
+
+### Before merging
+
+1. Confirm the selected node is `ubuntu-16gb-nbg1-0` for test or `ubuntu-16gb-nbg1-1` for production. Verify the three hostnames reach that stage's HTTPS balancer, HTTP redirects to HTTPS, and the [ingress firewall](https://github.com/out-dev/kortexa-cluster/blob/main/docs/workload-runbook.md#verify-the-ingress-firewall) prevents direct node access. Keep the network policy controller enabled.
+2. Verify the stage's Foundry deployment `gpt-6.2-sol`, the shared PostgreSQL cluster and available storage. SkillHub requests an additional 10 GiB local file volume and 2 GiB Redis volume. Check free disk and memory on the node before enabling the scanner.
+3. Sync the [eleven mappings](https://github.com/out-dev/kortexa-config/blob/main/README.md#kagent-agentgateway-and-skillhub) in each stage. Verify the vault jobs completed and the entries are enabled. Missing database passwords can block the shared PostgreSQL reconciliation. Never paste passwords or API keys into Git, command arguments or logs.
+
+### Reconciliation and login checks
+
+1. Check the applied Flux revision and the stage's `pg-store`, `pg-postgres-auth` and `pg-database` Kustomizations. Verify the ExternalSecrets are Ready, the three managed roles have reconciled and each Database in `cloud-native-pg` reports `status.applied=true`. Each database and owner shares its application name. The applications run their own migrations.
+2. Verify the stage's `agentgateway`, `kagent-prerequisites`, `kagent`, `skillhub-prerequisites` and `skillhub` Kustomizations are Ready. Check Helm releases `kagent-crds`, `kagent` and `skillhub` in `flux-system`. Confirm the pods, including `kortexa-chat`, and the SkillHub volumes are ready.
+3. Check Kagent and the Agentgateway UI in a fresh browser session. Expect an authentication challenge before any application content. Verify `admin` fails and `kortexa_admin` succeeds with each application's own password. Traefik protects Kagent's UI and strips the Basic header. The UI shares a single application identity, so restrict access to trusted operators. The controller service stays internal. Keycloak is not required.
+4. On the Agentgateway host, verify anonymous requests to `/api/config` and `/v1/models` return 401. Use a secure API client with `agentgateway-client-api-key` as a bearer token to list models. This token must not grant UI access. Keep `agentgateway-kagent-api-key` for Kagent. Send a short prompt to `kortexa-chat` in Kagent and confirm a reply from Foundry. This uses billable model capacity.
+5. In SkillHub, sign in, confirm administrator access and disabled self-registration, then upload and scan a harmless test skill. Verify the download after a controlled restart in test. The initial local password is applied only on account creation. Change it in SkillHub after first login and set a monitored address on the administrator account before relying on email recovery.
+
+### Maintenance and recovery
+
+Kagent uses the [0.10.7 chart](https://github.com/kagent-dev/kagent/tree/v0.10.7/helm) without bundled PostgreSQL, cluster-wide tools or sample agents. Keep the two chart digests, image tag and version label aligned. Review [Substrate prerequisites](https://github.com/kagent-dev/kagent/blob/v1.1.1/helm/README.md) before moving to 1.x. Agentgateway stores UI changes in PostgreSQL over its Git-managed configuration. Request logging to the database is disabled. Manage credentials through the vault and review UI changes separately when restoring.
+
+After rotation, wait for the applicable ExternalSecrets and database roles to refresh. Recheck both browser logins after a password change. Restart Agentgateway to reload upstream and bearer credentials, and restart Kagent's controller and agent pods after rotating their credentials. Coordinate Redis and SkillHub restarts after Redis rotation. Verify the login and model checks again.
+
+Back up all three databases, SkillHub files and Redis consistently with their corresponding vault versions before upgrades. Restore in isolation before production recovery. Reverting Git does not undo application migrations. Database resources and namespaces are protected against Flux pruning. Preserve SkillHub's local volumes when uninstalling or replacing a node.
+
 ## Test monitoring
 
 1. Select `ubuntu-16gb-nbg1-0` and complete the [node checks](https://github.com/out-dev/kortexa-cluster/blob/main/docs/monitoring-readiness.md). Verify DNS and the [egress policies](../workloads/infrastructure/monitoring/test/prerequisites/egress.yaml) against the test node and load balancer.
