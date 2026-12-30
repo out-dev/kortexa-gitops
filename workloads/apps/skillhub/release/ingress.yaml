@@ -1,0 +1,33 @@
+# Hetzner terminates TLS and redirects plaintext HTTP to HTTPS.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: external-https
+  namespace: skillhub
+spec:
+  headers:
+    customRequestHeaders:
+      X-Forwarded-Proto: https
+    contentTypeNosniff: true
+    frameDeny: true
+    referrerPolicy: same-origin
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: skillhub
+  namespace: skillhub
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: skillhub-external-https@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: skillhub.invalid
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: skillhub-web
+                port: {number: 80}

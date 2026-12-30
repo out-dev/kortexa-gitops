@@ -8,3 +8,4 @@ components:
   - ./outline
   - ./monitoring
   - ../../store/cognee
+  - ../../store/agent-apps

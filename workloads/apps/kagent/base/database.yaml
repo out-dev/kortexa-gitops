@@ -1,0 +1,13 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: kagent
+  namespace: cloud-native-pg
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  name: kagent
+  owner: kagent
+  databaseReclaimPolicy: retain
+  cluster:
+    name: kortexa-pg

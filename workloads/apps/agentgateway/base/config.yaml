@@ -1,0 +1,44 @@
+config:
+  database:
+    url: "$DATABASE_URL"
+    maxConnections: 5
+  storage:
+    mode: hybrid
+  logging:
+    database:
+      enabled: false
+  adminAddr: 127.0.0.1:15000
+  readinessAddr: 0.0.0.0:15021
+  statsAddr: 127.0.0.1:15020
+gateways:
+  default:
+    port: 4000
+ui:
+  gateways: [default]
+  policies:
+    basicAuth:
+      mode: strict
+      realm: agentgateway
+      htpasswd:
+        file: /etc/agentgateway-login/users
+llm:
+  gateways: [default]
+  policies:
+    apiKey:
+      mode: strict
+      keys:
+        - key: "$KAGENT_API_KEY"
+          metadata:
+            client: kagent
+        - key: "$CLIENT_API_KEY"
+          metadata:
+            client: external
+  models:
+    - name: gpt-6.2-sol
+      provider: azure
+      params:
+        model: gpt-6.2-sol
+        azureResourceName: $AZURE_RESOURCE_NAME
+        azureResourceType: openAI
+        azureApiVersion: v1
+        apiKey: "$AZURE_OPENAI_API_KEY"

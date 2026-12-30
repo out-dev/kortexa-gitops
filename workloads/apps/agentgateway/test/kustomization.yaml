@@ -1,0 +1,26 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../base
+patches:
+  - target:
+      kind: Ingress
+      name: agentgateway
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: agentsgate-test.kortexa.eu
+  - target:
+      kind: ExternalSecret
+    patch: |-
+      - op: add
+        path: /spec/secretStoreRef
+        value:
+          kind: ClusterSecretStore
+          name: test-postgres-vault
+configMapGenerator:
+  - name: agentgateway
+    namespace: agentgateway
+    behavior: merge
+    literals:
+      - AZURE_RESOURCE_NAME=ai-kortexa-test-a70f7e40

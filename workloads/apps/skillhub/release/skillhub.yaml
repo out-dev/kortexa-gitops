@@ -1,0 +1,79 @@
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: skillhub
+  namespace: flux-system
+spec:
+  interval: 1h
+  url: oci://ghcr.io/iflytek/charts/skillhub
+  ref:
+    # Chart 0.2.32
+    digest: sha256:d3e2716f52318e86d04243696f8450af4bc75d1c81e0a32ef9df0626601004c0
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: skillhub
+  namespace: flux-system
+spec:
+  interval: 15m
+  timeout: 10m
+  releaseName: skillhub
+  targetNamespace: skillhub
+  chartRef:
+    kind: OCIRepository
+    name: skillhub
+  install:
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+  upgrade:
+    remediation:
+      retries: 2
+  values:
+    session:
+      cookieSecure: true
+    web:
+      extraEnv:
+        - name: SKILLHUB_TRUST_FORWARDED_PROTO
+          value: "true"
+    existingSecret: skillhub
+    auth:
+      initialSettings:
+        selfRegistrationEnabled: false
+    bootstrapAdmin:
+      userId: kortexa-admin
+      username: kortexa_admin
+      email: admin@skillhub.invalid
+    postgresql:
+      enabled: false
+    externalDatabase:
+      host: kortexa-pg-rw.cloud-native-pg.svc
+      database: skillhub
+      username: skillhub
+      jdbcUrl: jdbc:postgresql://kortexa-pg-rw.cloud-native-pg.svc:5432/skillhub?sslmode=require
+    server:
+      storage:
+        accessMode: ReadWriteOnce
+        storageClassName: local-path
+        size: 10Gi
+      extraEnv:
+        - name: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+          value: "10"
+    redis:
+      auth:
+        existingSecret: skillhub-redis
+        existingSecretPasswordKey: redis-password
+      networkPolicy:
+        enabled: false
+      metrics:
+        enabled: false
+      master:
+        persistence:
+          storageClass: local-path
+          size: 2Gi
+    scanner:
+      enabled: true
