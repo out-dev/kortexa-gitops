@@ -22,9 +22,7 @@ See the [local runner guide](local-runner/README.md) to register and operate `ko
 
 After PostgreSQL is ready, verify the vault entries, DNS and TLS for [test](docs/operator-setup.md#test-keycloak) or [production](docs/operator-setup.md#production-keycloak) before merging the rollout. Flux synchronizes the database password, configures the dedicated PostgreSQL login, then reconciles the Keycloak database and application. Keycloak runs in the keycloak namespace and applies its own schema migrations to its database in the existing PostgreSQL cluster.
 
-For the [Kortexa login theme](docs/operator-setup.md#kortexa-login-theme), publish the image to GHCR and verify the pull secret before deploying. Release the pinned digest to test first, then promote the same digest to production.
-
-The [Kortexa login theme](docs/operator-setup.md#enable-the-kortexa-login-theme) is the image default for application and native administrator sign-in. Verify both logins in test before promoting the same digest. Explicit realm and client choices take precedence.
+The [Keycloak image](docs/operator-setup.md#kortexa-keycloak-themes) defaults to `kortexa` for sign-in and the Admin Console in every realm, including `master`. Publish it to GHCR, verify the pull secret and deploy the pinned digest to test. Check [both sign-in paths](docs/operator-setup.md#enable-the-kortexa-login-theme) and [each realm's Admin Console](docs/operator-setup.md#verify-the-kortexa-admin-theme) before promoting the same digest to production. Repeat the checks there. Explicit theme choices take precedence.
 
 ## Kortexa CMS
 
