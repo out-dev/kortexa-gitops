@@ -5,6 +5,6 @@ resources:
   - external-secrets.yaml
 images:
   - name: ghcr.io/out-dev/kortexa-cms
-    digest: sha256:a13077481a7338ee1a9c429b9c4f4e7180f67b9b379ff3deae7f9d62f01837d0
+    digest: sha256:32d0a11155b6ef9873f453cfe686888715ff1e69677923a9013fc8fb1b32ec45
 components:
   - ./public
