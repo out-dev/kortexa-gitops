@@ -138,7 +138,7 @@ Open [production pgAdmin](https://pgadmin.kortexa.eu) using the production pgAdm
 
 ## Kortexa Keycloak themes
 
-The [Keycloak image](../workloads/apps/keycloak/image/Dockerfile) installs `themes/kortexa/` under `/opt/keycloak/themes/` on Keycloak 26.8.2. The login and admin themes inherit `keycloak.v2`. The build copies the login wordmark and illustration into the admin resources as well. The admin script selects PatternFly's dark styles independently of the browser preference. Keep the existing `start` arguments and production cache defaults. No provider JAR or realm import is needed.
+The [Keycloak image](../workloads/apps/keycloak/image/Dockerfile) installs `themes/kortexa/` under `/opt/keycloak/themes/` on Keycloak 26.8.4. The login and admin themes inherit `keycloak.v2`. The build copies the login wordmark and illustration into the admin resources as well. The admin script selects PatternFly's dark styles independently of the browser preference. Keep the existing `start` arguments and production cache defaults. No provider JAR or realm import is needed.
 
 ### Publish the image
 
