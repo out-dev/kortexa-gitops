@@ -200,7 +200,7 @@ Follow these steps for test first, then production. All changes to the chosen st
 | Stage | Host | Vault |
 | --- | --- | --- |
 | test | cms-test.kortexa.eu | kv-kortexa-test-a70f7e40 |
-| production | cms.kortexa.eu | kv-kortexa-prod-55d4dc4b |
+| production | cms.kortexa.eu, kortexa.eu | kv-kortexa-prod-55d4dc4b |
 
 ### Prepare credentials and storage
 
@@ -237,6 +237,8 @@ Use the same tested digest in production. For later releases change only the dig
 ### Kortexa website database
 
 Verify test before production. After Flux reconciles the CMS in each cluster, check that `kubectl -n cloud-native-pg get database kortexa-website` reports `APPLIED=true`. Create the website tenant manually in Orchard using PostgreSQL at `kortexa-pg-rw.cloud-native-pg.svc:5432`, database `kortexa_website`, login `kortexa_cms` and the environment's CMS database password from Key Vault. Leave the table prefix empty because the website has its own database.
+
+In production, set the website tenant's host to `kortexa.eu` and leave its URL prefix empty. Both production hosts share the CMS service. Orchard selects the tenant by hostname. Verify that DNS for both names points to the production load balancer and its certificate covers the apex domain as well as `cms.kortexa.eu`. After Flux reconciles, check `/health/ready` over HTTPS on both hosts, verify the website at `https://kortexa.eu/` and confirm that `https://cms.kortexa.eu/Admin` still opens the Default tenant's admin login.
 
 ### Orchard tenant removal
 

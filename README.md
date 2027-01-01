@@ -28,7 +28,7 @@ The [Keycloak image](docs/operator-setup.md#kortexa-keycloak-themes) defaults to
 
 Both sites use the Blank recipe. Sign in to [test](https://cms-test.kortexa.eu/Admin) or [production](https://cms.kortexa.eu/Admin). After PostgreSQL and External Secrets are ready, sync the CMS credentials, enable the database components, deploy the verified private image and complete [private setup](docs/operator-setup.md#kortexa-cms). Enable Traefik only after verification. Release test before production.
 
-The CMS provisions a separate PostgreSQL database for the [manually created Kortexa website tenant](docs/operator-setup.md#kortexa-website-database). Verify the database on test before production.
+The CMS provisions a separate PostgreSQL database for the [manually created Kortexa website tenant](docs/operator-setup.md#kortexa-website-database). Verify the database on test before production. The production CMS ingress routes both `cms.kortexa.eu` and `kortexa.eu` to Orchard. Assign `kortexa.eu` to the website tenant in Orchard.
 
 ## Outline
 
